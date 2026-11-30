@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Compare two OpenAPI 3.x JSON files with DocSync before releasing your API.">
+<title>DocSync · OpenAPI release review</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101723; color: #f2f5fb; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(66rem, 100%); margin: auto; padding: clamp(1.25rem, 5vw, 4rem); }
+header { border-bottom: 1px solid #40506a; padding-bottom: 1rem; font-weight: 700; }
+section { padding-block: clamp(1.5rem, 4vw, 3rem); }
+h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); line-height: 1.04; letter-spacing: -.045em; max-width: 15ch; margin: 0 0 1rem; }
+h2 { font-size: 1.4rem; margin: 0 0 .9rem; }
+p { line-height: 1.6; max-width: 65ch; color: #cbd6e8; }
+.buy { display: inline-block; padding: .8rem 1.1rem; margin-top: .5rem; background: #a2f3d6; color: #102b23; border-radius: .5rem; font-weight: 750; }
+a:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .8rem; padding: 0; list-style: none; margin: 0; }
+.checks li { border: 1px solid #40506a; padding: 1rem; background: #192436; border-radius: .6rem; line-height: 1.5; }
+.scope { border-top: 1px solid #40506a; margin-top: 1.5rem; padding-top: .9rem; }
+</style>
+</head>
+<body>
+<main>
+<header>DocSync <span>by GENESIS Tools</span></header>
+<section aria-labelledby="headline">
+<h1 id="headline">Review OpenAPI changes before release</h1>
+<p>Give the DocSync CLI the OpenAPI 3.x JSON file for your current release and the JSON file for your proposed release. Use the reported changes to guide your review.</p>
+<a class="buy" href="https://2274186705060.gumroad.com/l/docsync">Get DocSync · US$19</a>
+</section>
+<section aria-labelledby="checks">
+<h2 id="checks">What DocSync lists</h2>
+<ul class="checks">
+<li>Operations removed</li>
+<li>Operations added</li>
+<li>Top-level request fields that became required</li>
+</ul>
+<p class="scope">Inputs are OpenAPI 3.x files in JSON. Parameters, responses, nested fields, and YAML are outside the comparison scope.</p>
+</section>
+</main>
+</body>
+</html>
