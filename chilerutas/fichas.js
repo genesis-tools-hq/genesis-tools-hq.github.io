@@ -18,7 +18,7 @@
   PALETAS.camping = ["#1E5B43", "#E39A2D", "#E4F1DE"]; PALETAS.bencina = ["#3A4A5A", "#C8453A", "#E6EAEE"];
   PALETAS.pesca = ["#1C4E6E", "#3B8FC4", "#D6EEF7"];
   PALETAS.alojamiento = ["#5A3A4E", "#B5487A", "#F4E3EA"]; PALETAS.comida = ["#4E3B12", "#C9962E", "#F6EBD2"];
-  PALETAS.glaciar = ["#2E5E7E", "#8CC7E0", "#EAF6FB"]; PALETAS.historia = ["#4A3B2A", "#A8743A", "#F1E6D6"];
+  PALETAS.glaciar = ["#2E5E7E", "#8CC7E0", "#EAF6FB"]; PALETAS.trekking = ["#4A3A22", "#7A8F3C", "#EFEAD8"]; PALETAS.historia = ["#4A3B2A", "#A8743A", "#F1E6D6"];
   function claveTipo(t) {
     t = String(t || "").toLowerCase();
     if (/^(alojamiento|hotel|motel|guest_house|hostel|chalet|apartment|alpine_hut|wilderness_hut)$/.test(t)) return "alojamiento";
@@ -35,6 +35,7 @@
     if (/term|geiser/.test(t)) return "termas";
     if (/mirador/.test(t)) return "mirador";
     if (/glaciar/.test(t)) return "glaciar";
+    if (/sendero|trekking/.test(t)) return "trekking";
     if (/faro|fuerte|museo/.test(t)) return "historia";
     return "parque";
   }
@@ -230,6 +231,7 @@
     if (d.comida) { dl.appendChild(el("dt", { texto: "🍽️ Dónde comer cerca" })); dl.appendChild(el("dd", { texto: (d.comida.q.nombre || "Restorán") + " · " + CR.util.fmtKm(d.comida.d) })); }
     nodos.push(dl);
     if (CR.hoy && typeof p.lat === "number" && !/museo/.test(String(p.tipo))) { try { nodos.push(CR.hoy.bloque(p, d.pesca)); } catch (e) { console.error(e); } }
+    if (d.pesca && CR.bloqueEspecies) { try { nodos.push(CR.bloqueEspecies(p)); } catch (e) { console.error(e); } }
     if (d.pesca) nodos.push(bloquePesca(p));
 
     var fav = el("button", { clase: "boton secundario", type: "button", texto: CR.favoritos && CR.favoritos.es(p) ? "★ Favorito" : "☆ Favorito" });
@@ -325,7 +327,7 @@
     var lugar = lugarTexto(p) || det.localidad || "";
     var sub = [nombreTipo, lugar || null, reg && reg.nombre].filter(Boolean).join(" · ");
     var serv = (det.servicios || []).map(function (s) { return s[0]; });
-    var esPesca = clave === "pesca", mismo = { bencineras: "bencineras", alojamiento: "alojamiento", comida: "comida", servicios: "servicios" }[clave] || "camping";
+    var esPesca = clave === "pesca", mismo = { bencineras: "bencineras", alojamiento: "alojamiento", comida: "comida", servicios: "servicios", trekking: "trekking" }[clave] || "camping";
     var atractivo = cercanoDistinto(p, "destinos", 40);
     if (atractivo && String(atractivo.q.nombre || "").toLowerCase() === String(p.nombre || "").toLowerCase()) atractivo = null; // el mismo lago
     var bencina = clave === "bencineras" ? null : cercanoDistinto(p, "bencineras"),
@@ -342,10 +344,14 @@
       : clave === "alojamiento" ? nombreTipo + (det.estrellas ? " de " + det.estrellas + " estrellas" : "")
       : clave === "comida" ? "Restorán" + (det.cocina ? " de cocina " + listaY(det.cocina) : "")
       : p.tipo === "slipway" ? "Rampa para bajar botes al agua" : p.tipo === "aguas" ? "Lago o río con pesca recreativa autorizada"
-      : p.tipo === "fishing" ? "Lugar de pesca" : det.agua ? nombreTipo + " para pescar" : nombreTipo;
+      : p.tipo === "fishing" ? "Lugar de pesca" : det.agua ? nombreTipo + " para pescar"
+      : clave === "trekking" ? (p.tipo === "inicio_sendero" ? "Inicio de sendero" : "Sendero de trekking") + (det.largo_km ? " de " + String(det.largo_km).replace(".", ",") + " km" : "") + (det.dificultad ? ", dificultad " + det.dificultad.toLowerCase() : "")
+      : nombreTipo;
     r.push(queEs + (lugar ? ((p.lugar || {}).cerca_de ? ", " : " en ") + lugar : "") + ".");
     if (det.habitaciones || det.camas) r.push("Tiene " + listaY([det.habitaciones ? det.habitaciones + " habitaciones" : null, det.camas ? det.camas + " camas" : null].filter(Boolean)) + " según la fuente.");
     if (det.temporada) r.push(det.temporada);
+    if (clave === "trekking" && det.descripcion) r.push(det.descripcion);
+    if (clave === "trekking" && (det.desde || det.hasta)) r.push("Recorrido" + (det.desde ? " desde " + det.desde : "") + (det.hasta ? " hasta " + det.hasta : "") + ".");
     if (det.agua) r.push("Se puede pescar solo en temporada, fuera de las vedas y con acceso permitido: revisa las reglas de abajo.");
     var FRASE = { "Acceso silla de ruedas": "acceso para silla de ruedas", "Fogatas": "zona de fogatas", "Mesas": "mesas", "Quinchos / parrillas": "quinchos",
       "Para llevar": "comida para llevar", "Terraza": "terraza", "Opción vegetariana": "opción vegetariana", "Opción vegana": "opción vegana" };
@@ -359,14 +365,18 @@
     if (det.no_permite) r.push("No permite o no tiene: " + listaY(det.no_permite.map(function (s) { return s.toLowerCase(); })) + ".");
     // En OSM muchos campings comerciales figuran como «private» (terreno privado que recibe clientes): solo se advierte si no lo es.
     if (det.acceso_osm === "private" && !serv.length && !det.precio && !det.telefono) r.push("Figura como acceso privado: pide autorización antes de entrar.");
-    var completo = serv.length || det.precio || det.telefono || det.whatsapp || det.web || det.horario || det.cocina || det.estrellas || det.temporada || det.agua;
+    var completo = serv.length || det.precio || det.telefono || det.whatsapp || det.web || det.horario || det.cocina || det.estrellas || det.temporada || det.agua || det.largo_km || det.dificultad || det.descripcion;
     if (!completo) r.push(clave === "alojamiento" ? "Todavía no tenemos sus precios ni servicios: consulta disponibilidad antes de ir."
       : clave === "comida" ? "Todavía no tenemos su horario ni su carta: confirma que esté abierto antes de ir."
       : esPesca ? "Confirma el acceso y la temporada antes de pescar."
+      : clave === "trekking" ? "Todavía no tenemos su largo ni su dificultad: revisa el estado del sendero antes de salir."
       : "Todavía no tenemos sus servicios ni precios confirmados: consulta antes de ir.");
 
     var filas = [];
     if (det.cocina) filas.push(["🍴 Cocina", det.cocina.join(", ")]);
+    if (det.largo_km) filas.push(["📏 Largo", String(det.largo_km).replace(".", ",") + " km"]);
+    if (det.dificultad) filas.push(["⛰️ Dificultad", det.dificultad]);
+    if (det.duracion) filas.push(["⏱️ Duración", det.duracion]);
     if (det.estrellas) filas.push(["★ Categoría", det.estrellas + " estrellas"]);
     if (det.documento) filas.push(["📜 Norma", det.documento + " (" + (det.revisado || "") + ")"]);
     if (det.precio) filas.push(["💲 Precio", det.precio]);
@@ -383,7 +393,7 @@
     if (dormir) filas.push(["🛏️ Dónde dormir cerca", nom(dormir, "Alojamiento")]);
     if (comer) filas.push(["🍽️ Dónde comer cerca", nom(comer, "Restorán")]);
     if (bencina) filas.push(["⛽ Bencinera más cercana", nom(bencina, "Bencinera")]);
-    var OTRO = { bencineras: "⛽ Otra bencinera", alojamiento: "🛏️ Otro alojamiento cerca", comida: "🍽️ Otro restorán cerca", servicios: "🛍️ Otra tienda cerca" };
+    var OTRO = { bencineras: "⛽ Otra bencinera", alojamiento: "🛏️ Otro alojamiento cerca", comida: "🍽️ Otro restorán cerca", servicios: "🛍️ Otra tienda cerca", trekking: "🥾 Otro sendero cerca" };
     if (otro) filas.push([OTRO[clave] || "⛺ Camping cerca", nom(otro, "Sin nombre")]);
 
     var hablado = [p.nombre + ".", sub + "."].concat(r);
@@ -424,7 +434,7 @@
   }
 
   // «Hoy en el lugar» solo donde sirve: aire libre (no en bencineras, restoranes ni tiendas).
-  function clavePuntoAire(capa) { return !capa || /^(pesca|camping|alojamiento)$/.test(capa.clave); }
+  function clavePuntoAire(capa) { return !capa || /^(pesca|camping|alojamiento|trekking)$/.test(capa.clave); }
   function fichaPunto(p, capa) {
     var el = CR.util.el, d = datosPunto(p, capa), det = d.det;
     var img = foto(p), cerca = null;
@@ -449,6 +459,9 @@
 
     var cta = botonesDirectos(p, det);
     if (cta) nodos.splice(3, 0, cta); // justo bajo el título: WhatsApp, Llamar, Cómo llegar
+    var conv = CR.convenio ? CR.convenio(p) : null;
+    if (conv) nodos.splice(3, 0, el("div", { clase: "banda-convenio" }, [el("b", { texto: "Socio Chile Rutas · " + conv.descuento + "% de descuento" }),
+      el("span", { texto: (conv.detalle || "Muestra tu Pase Chile Rutas al reservar o pagar.") })]));
     nodos.push(el("p", { clase: "resumen", texto: d.resumen }));
     if (CR.llegar && typeof p.lat === "number" && !/bencineras/.test(capa ? capa.clave : "")) { try { nodos.push(CR.llegar.bloque(p)); } catch (e) { console.error(e); } }
     if (d.servicios.length) {
@@ -463,7 +476,12 @@
     nodos.push(dl);
     if (CR.util.https(det.fuente_regla)) nodos.push(el("p", { clase: "nota" }, ["Fuente oficial: ", el("a", { href: det.fuente_regla, target: "_blank", rel: "noopener", texto: det.documento || "ver documento" }), det.ubicacion_nota ? ". " + det.ubicacion_nota : ""]));
     if (CR.hoy && typeof p.lat === "number" && clavePuntoAire(capa)) { try { nodos.push(CR.hoy.bloque(p, d.esPesca)); } catch (e) { console.error(e); } }
+    if (d.esPesca && CR.bloqueEspecies) { try { nodos.push(CR.bloqueEspecies(p)); } catch (e) { console.error(e); } }
     if (d.esPesca) nodos.push(bloquePesca(p));
+    if (capa && capa.clave === "trekking") {
+      if (det.ubicacion_nota) nodos.push(el("p", { clase: "nota", texto: det.ubicacion_nota }));
+      nodos.push(el("p", { clase: "aviso-norma", texto: "Antes de salir: avisa a alguien tu ruta y tu hora de regreso, lleva agua, abrigo e impermeable, y revisa si el parque exige registro o entrada (CONAF)." }));
+    }
 
     var contacto = [];
     if (CR.util.https(det.web)) contacto.push(el("a", { clase: "boton secundario", href: det.web, target: "_blank", rel: "noopener", texto: "🌐 Sitio web" }));

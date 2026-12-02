@@ -20,6 +20,7 @@
     { clave: "destinos", nombre: "Atractivos", icono: "★", color: "--c-destinos" },
     { clave: "pesca", nombre: "Pesca", icono: "🎣", color: "--c-pesca" },
     { clave: "camping", nombre: "Camping", icono: "⛺", color: "--c-camping" },
+    { clave: "trekking", nombre: "Trekking", icono: "🥾", color: "--c-trekking" },
     { clave: "alojamiento", nombre: "Alojamiento", icono: "🛏️", color: "--c-alojamiento" },
     { clave: "comida", nombre: "Restoranes", icono: "🍽️", color: "--c-comida" },
     { clave: "bencineras", nombre: "Bencineras", icono: "⛽", color: "--c-bencineras" },
@@ -40,7 +41,8 @@
     car_repair: "Taller mecánico", tyres: "Vulcanización", information: "Información turística",
     cascada: "Cascada", volcan: "Volcán", termas: "Termas", playa: "Playa", parque_nacional: "Parque nacional",
     reserva: "Reserva natural", monumento_natural: "Monumento natural", glaciar: "Glaciar", geiser: "Géiser",
-    mirador: "Mirador", faro: "Faro", fuerte: "Fuerte histórico", museo: "Museo", salar: "Salar"
+    mirador: "Mirador", faro: "Faro", fuerte: "Fuerte histórico", museo: "Museo", salar: "Salar",
+    sendero: "Sendero de trekking", inicio_sendero: "Inicio de sendero"
   };
 
   // ---------- utilidades ----------
@@ -483,7 +485,7 @@
   }
 
   // ---------- navegación ----------
-  var VISTAS = ["inicio", "mapa", "cerca", "ruta", "descuentos"];
+  var VISTAS = ["inicio", "mapa", "explorar", "cerca", "ruta", "viaje", "descuentos"];
   var renderVistas = {};
   CR.registrarVista = function (nombre, render) {
     renderVistas[nombre] = render;

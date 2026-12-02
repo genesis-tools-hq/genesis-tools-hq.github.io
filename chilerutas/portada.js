@@ -325,6 +325,8 @@
     caja.appendChild(el("div", { clase: "llegar-modos" }, modos.map(function (m) {
       return el("a", { clase: "modo", href: base + m[2], target: "_blank", rel: "noopener" }, [icono(m[0]), el("span", { texto: m[1] })]);
     })));
+    if (CR.viajeHasta && e && e.d >= 1.5) caja.appendChild(el("button", { clase: "boton secundario ancho costo-viaje", type: "button", texto: "💰 ¿Cuánto cuesta llegar? Calcula combustible y peajes",
+      onclick: function () { CR.viajeHasta(p); } }));
     caja.appendChild(el("p", { clase: "nota", texto: "Distancia y tiempo estimados. Rutas exactas y horarios de buses en Google Maps." }));
     return caja;
   }

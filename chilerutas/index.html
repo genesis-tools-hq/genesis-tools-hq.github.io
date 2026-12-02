@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="vendor/MarkerCluster.css">
 <link rel="stylesheet" href="vendor/MarkerCluster.Default.css">
 <link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="explorar.css">
 <script defer src="vendor/leaflet.js"></script>
 <script defer src="vendor/leaflet.markercluster.js"></script>
 <script defer src="app.js"></script>
@@ -24,6 +25,7 @@
 <script defer src="ruta.js"></script>
 <script defer src="fichas.js"></script>
 <script defer src="portada.js"></script>
+<script defer src="explorar.js"></script>
 </head>
 <body>
 <header class="barra">
@@ -46,9 +48,9 @@
     </div>
     <nav class="botones-inicio" aria-label="Accesos principales">
       <a class="boton-grande b-mapa" href="#mapa"><span class="ico" aria-hidden="true">🗺️</span><span>Mapa</span></a>
-      <a class="boton-grande b-cerca" href="#cerca"><span class="ico" aria-hidden="true">📍</span><span>Cerca de mí</span></a>
-      <a class="boton-grande b-ruta" href="#ruta"><span class="ico" aria-hidden="true">🧭</span><span>Mi ruta</span></a>
-      <a class="boton-grande b-desc" href="#descuentos"><span class="ico" aria-hidden="true">🏷️</span><span>Descuentos</span></a>
+      <a class="boton-grande b-cerca" href="#explorar"><span class="ico" aria-hidden="true">🗂️</span><span>Explorar</span></a>
+      <a class="boton-grande b-ruta" href="#viaje"><span class="ico" aria-hidden="true">💰</span><span>Calcula tu viaje</span></a>
+      <a class="boton-grande b-desc" href="#cerca"><span class="ico" aria-hidden="true">📍</span><span>Cerca de mí</span></a>
     </nav>
     <div class="tarjeta pase">
       <div>
@@ -66,6 +68,16 @@
   <section class="vista vista-mapa" id="vista-mapa" data-vista="mapa" hidden>
     <div id="mapa" role="region" aria-label="Mapa"></div>
     <div class="capas" id="capas" role="group" aria-label="Capas del mapa"></div>
+  </section>
+
+  <section class="vista" id="vista-explorar" data-vista="explorar" hidden>
+    <h1>Explorar</h1>
+    <p class="nota">Cargando…</p>
+  </section>
+
+  <section class="vista" id="vista-viaje" data-vista="viaje" hidden>
+    <h1>Calcula tu viaje</h1>
+    <p class="nota">Cargando…</p>
   </section>
 
   <section class="vista" id="vista-cerca" data-vista="cerca" hidden>
@@ -100,7 +112,7 @@
 <nav class="tabs" aria-label="Navegación">
   <a href="#inicio" data-tab="inicio"><span aria-hidden="true">🏠</span>Inicio</a>
   <a href="#mapa" data-tab="mapa"><span aria-hidden="true">🗺️</span>Mapa</a>
-  <a href="#cerca" data-tab="cerca"><span aria-hidden="true">📍</span>Cerca</a>
+  <a href="#explorar" data-tab="explorar"><span aria-hidden="true">🗂️</span>Explorar</a>
   <a href="#ruta" data-tab="ruta"><span aria-hidden="true">🧭</span>Mi ruta</a>
   <a href="#descuentos" data-tab="descuentos"><span aria-hidden="true">🏷️</span>Descuentos</a>
 </nav>
