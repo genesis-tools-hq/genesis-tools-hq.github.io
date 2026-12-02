@@ -259,6 +259,135 @@
     if (capa.clave !== "destinos" && capa.clave !== "pesca" && tieneWA(p)) b.appendChild(el("span", { clase: "sello-wa", texto: "WhatsApp" }));
     return b;
   }
+  // ---------- cómo llegar ----------
+  // Ciudades y pueblos de referencia (coordenadas aproximadas del centro). La distancia por camino es una ESTIMACIÓN:
+  // línea recta × 1,35 y 60 km/h de promedio; se dice así en pantalla.
+  var CIUDADES = [["Arica", -18.4783, -70.3126], ["Putre", -18.195, -69.559], ["Iquique", -20.2133, -70.1503], ["Pica", -20.49, -69.329],
+    ["Calama", -22.456, -68.929], ["San Pedro de Atacama", -22.9087, -68.1997], ["Antofagasta", -23.6509, -70.3975], ["Taltal", -25.405, -70.483],
+    ["Copiapó", -27.3668, -70.3323], ["Caldera", -27.067, -70.817], ["Vallenar", -28.575, -70.759], ["La Serena", -29.9027, -71.2519],
+    ["Vicuña", -30.0319, -70.7081], ["Ovalle", -30.6015, -71.1996], ["Los Vilos", -31.911, -71.51], ["Valparaíso", -33.0472, -71.6127],
+    ["Viña del Mar", -33.0245, -71.5518], ["San Antonio", -33.5933, -71.6217], ["Los Andes", -32.8337, -70.5983], ["Santiago", -33.4489, -70.6693],
+    ["Rancagua", -34.1708, -70.7444], ["Pichilemu", -34.387, -72.003], ["San Fernando", -34.585, -70.989], ["Curicó", -34.9828, -71.2394],
+    ["Talca", -35.4264, -71.6554], ["Constitución", -35.333, -72.417], ["Linares", -35.846, -71.593], ["Chillán", -36.6066, -72.1034],
+    ["Concepción", -36.8201, -73.0444], ["Los Ángeles", -37.4697, -72.3537], ["Lebu", -37.608, -73.651], ["Angol", -37.795, -72.716],
+    ["Temuco", -38.7359, -72.5904], ["Pucón", -39.282, -71.954], ["Villarrica", -39.285, -72.227], ["Curacautín", -38.441, -71.89],
+    ["Valdivia", -39.8142, -73.2459], ["Panguipulli", -39.6431, -72.3369], ["La Unión", -40.295, -73.082], ["Futrono", -40.125, -72.394],
+    ["Lago Ranco", -40.313, -72.5], ["Osorno", -40.5739, -73.1336], ["Puerto Varas", -41.3195, -72.9854], ["Puerto Montt", -41.4693, -72.9424],
+    ["Ancud", -41.8697, -73.8203], ["Castro", -42.4721, -73.7732], ["Chaitén", -42.919, -72.709], ["Futaleufú", -43.185, -71.867],
+    ["Puerto Aysén", -45.403, -72.692], ["Coyhaique", -45.5712, -72.0685], ["Chile Chico", -46.541, -71.724], ["Cochrane", -47.254, -72.573],
+    ["Puerto Natales", -51.7236, -72.5064], ["Punta Arenas", -53.1638, -70.9171], ["Porvenir", -53.295, -70.37], ["Puerto Williams", -54.933, -67.617],
+    ["Hanga Roa", -27.15, -109.433],
+    ["Neltume", -39.81, -71.96], ["Choshuenco", -39.833, -72.083], ["Coñaripe", -39.564, -72.005], ["Liquiñe", -39.73, -71.85],
+    ["Niebla", -39.869, -73.398], ["Corral", -39.889, -73.431], ["Los Lagos", -39.857, -72.813], ["San José de la Mariquina", -39.54, -72.963],
+    ["Lanco", -39.452, -72.775], ["Máfil", -39.665, -72.957], ["Paillaco", -40.07, -72.871], ["Río Bueno", -40.334, -72.956],
+    ["Frutillar", -41.126, -73.06], ["Puerto Octay", -40.973, -72.884], ["Ensenada", -41.208, -72.537], ["Cochamó", -41.49, -72.31],
+    ["Hornopirén", -41.96, -72.48], ["Dalcahue", -42.38, -73.65], ["Quellón", -43.12, -73.62], ["Puyuhuapi", -44.32, -72.56],
+    ["Puerto Río Tranquilo", -46.62, -72.67], ["Malalcahuello", -38.47, -71.58], ["Lonquimay", -38.45, -71.37], ["Curarrehue", -39.36, -71.59],
+    ["Licán Ray", -39.49, -72.15], ["Cañete", -37.8, -73.4], ["Contulmo", -38.01, -73.23], ["Tomé", -36.62, -72.96], ["Cobquecura", -36.13, -72.79],
+    ["Las Trancas", -36.91, -71.48], ["Santa Cruz", -34.64, -71.36], ["San José de Maipo", -33.64, -70.35], ["Zapallar", -32.55, -71.46],
+    ["El Quisco", -33.4, -71.7], ["Cerro Castillo", -51.26, -72.34]];
+  function estimacion(p) {
+    var m = null;
+    CIUDADES.forEach(function (c) { var dk = CR.util.distanciaKm(p.lat, p.lon, c[1], c[2]); if (!m || dk < m.d) m = { c: c[0], d: dk }; });
+    if (!m) return null;
+    m.vial = m.d * 1.35;
+    m.min = Math.max(5, Math.round(m.vial / 60 * 60 / 5) * 5);
+    return m;
+  }
+  function fmtMin(min) { return min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + min % 60 + " min" : ""); }
+  function textoLlegar(e) {
+    if (!e) return "";
+    if (e.d < 1.5) return "En " + e.c + ", a pasos del centro";
+    return "Desde " + e.c + " · ~" + fmtMin(e.min) + " en auto";
+  }
+  var ICONOS = {
+    auto: "M5 16h14M6.5 16v2.5M17.5 16v2.5M4 16v-3.5L6 8h12l2 4.5V16M7.5 13.2h.01M16.5 13.2h.01",
+    bus: "M6 4h12a1 1 0 0 1 1 1v12H5V5a1 1 0 0 1 1-1zM5 11h14M8 17v2M16 17v2M8.5 14.2h.01M15.5 14.2h.01",
+    pie: "M13 4.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM11 8l-2.5 4 3 1.5L10 20M11 8l3 2 2.5.5M11.5 13.5L15 15l1 5"
+  };
+  function icono(nombre) {
+    return svg("svg", { viewBox: "0 0 24 24", width: 22, height: 22, "aria-hidden": "true" },
+      [svg("path", { d: ICONOS[nombre], fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })]);
+  }
+  function bloqueLlegar(p) {
+    var el = CR.util.el, e = estimacion(p), base = "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon + "&travelmode=";
+    var caja = el("section", { clase: "llegar" }, [el("h3", { texto: "Cómo llegar" })]);
+    if (e) {
+      caja.appendChild(el("div", { clase: "llegar-resumen" }, e.d < 1.5
+        ? [el("b", { texto: "En " + e.c }), el("span", { texto: "A pasos del centro: se puede llegar caminando." })]
+        : [el("b", { texto: "Desde " + e.c }), el("span", { texto: "~" + Math.round(e.vial) + " km por camino · ~" + fmtMin(e.min) + " en auto" })]));
+    }
+    var accV = p.acceso && typeof p.acceso === "object" ? p.acceso.texto : p.acceso;
+    var acc = typeof accV === "string" && accV.trim() && !/^\s*sin dato/i.test(accV) ? accV : null;
+    if (acc) caja.appendChild(el("p", { clase: "llegar-acceso", texto: acc }));
+    var modos = [["auto", "En auto", "driving"], ["bus", "Transporte público", "transit"]];
+    if (!e || e.d < 8) modos.push(["pie", "A pie", "walking"]);
+    caja.appendChild(el("div", { clase: "llegar-modos" }, modos.map(function (m) {
+      return el("a", { clase: "modo", href: base + m[2], target: "_blank", rel: "noopener" }, [icono(m[0]), el("span", { texto: m[1] })]);
+    })));
+    caja.appendChild(el("p", { clase: "nota", texto: "Distancia y tiempo estimados. Rutas exactas y horarios de buses en Google Maps." }));
+    return caja;
+  }
+
+  // ---------- imperdibles de la región ----------
+  function puntaje(p) {
+    var t = String(p.tipo || ""), r = typeof p.resumen === "string" && !/^\s*sin dato/i.test(p.resumen) ? p.resumen.length : 0;
+    var s = (tieneFoto(p) ? 10 : 0) + (p.verificado ? 4 : 0) + (/^wd-/.test(p.id || "") ? 2 : 0) + (r > 80 ? 3 : 0);
+    if (/cascad|termas|volcan|parque|reserva|lago|playa|mirador|glaciar|monumento/.test(t)) s += 3;
+    if (/museo/.test(t)) s -= 4;
+    return s;
+  }
+  function frase(txt, max) {
+    if (!txt || /^\s*sin dato/i.test(txt)) return "";
+    txt = String(txt).replace(/\s+/g, " ").trim();
+    if (txt.length <= max) return txt;
+    var c = txt.slice(0, max), punto = c.lastIndexOf(". ");
+    return punto > max * 0.5 ? c.slice(0, punto + 1) : c.slice(0, c.lastIndexOf(" ")) + "…";
+  }
+  function imperdibles(d) {
+    var capa = capaDe("destinos");
+    var orden = (d.destinos || []).filter(function (p) { return typeof p.lat === "number" && tieneFoto(p); })
+      .sort(function (a, b) { return puntaje(b) - puntaje(a) || String(a.nombre).localeCompare(String(b.nombre), "es"); });
+    // Variedad: una ronda por tipo (cascada, lago, volcán…) antes de repetir; abre una cascada o un volcán si hay.
+    var out = [], usados = {};
+    while (out.length < 8 && orden.length) {
+      var nuevo = orden.filter(function (p) { return !usados[p.tipo]; })[0] || orden[0];
+      usados[nuevo.tipo] = true;
+      if (orden.every(function (p) { return usados[p.tipo] || out.indexOf(p) >= 0; })) usados = {};
+      out.push(nuevo);
+      orden.splice(orden.indexOf(nuevo), 1);
+    }
+    var abre = out.filter(function (p) { return /cascad|volcan/.test(String(p.tipo)); })[0];
+    if (abre) { out.splice(out.indexOf(abre), 1); out.unshift(abre); }
+    return out.map(function (p) { return { p: p, capa: capa }; });
+  }
+  function tarjetaDestacada(x) {
+    var el = CR.util.el, p = x.p, f = p.fotos[0], e = estimacion(p);
+    var b = el("button", { clase: "destacada", type: "button", "aria-label": (p.nombre || "Lugar") + ", ver ficha", onclick: function () { CR.fichaCompleta(p, x.capa); } });
+    var img = el("img", { src: f.url, alt: "", loading: "lazy", decoding: "async" });
+    var marco = el("span", { clase: "destacada-foto" }, [img, el("span", { clase: "chip-tipo", texto: CR.util.etiquetaTipo(p.tipo) })]);
+    img.onerror = function () { marco.classList.add("sin-foto"); img.remove(); };
+    b.appendChild(marco);
+    b.appendChild(el("span", { clase: "destacada-texto" }, [
+      el("span", { clase: "nombre", texto: p.nombre }),
+      lugarCorto(p) ? el("span", { clase: "lugar", texto: lugarCorto(p) }) : null,
+      frase(p.resumen, 150) ? el("span", { clase: "desc", texto: frase(p.resumen, 150) }) : null,
+      e ? el("span", { clase: "llegar-mini" }, [icono("auto"), el("span", { texto: textoLlegar(e) })]) : null
+    ]));
+    return b;
+  }
+  function pintarHero(lista) {
+    var hero = document.querySelector("#vista-inicio .hero");
+    if (!hero) return;
+    var viejo = hero.querySelector(".hero-credito");
+    if (viejo) viejo.remove();
+    var x = lista[0], f = x && x.p.fotos[0];
+    if (!f || !/^datos\/fotos\/[a-z0-9-]+\.jpg$/.test(f.url)) { hero.classList.remove("con-foto"); hero.style.removeProperty("--hero-foto"); return; }
+    hero.classList.add("con-foto");
+    hero.style.setProperty("--hero-foto", 'url("' + f.url + '")');
+    hero.appendChild(CR.util.el("span", { clase: "hero-credito", texto: x.p.nombre + " · Foto: " + f.autor + " · " + f.licencia }));
+  }
+
   function pintarPortada() {
     var cont = document.getElementById("portada");
     if (!cont) return;
@@ -266,6 +395,12 @@
     cont.textContent = "";
     if (!d) return;
     var el = CR.util.el;
+    var top = imperdibles(d);
+    pintarHero(top);
+    if (top.length >= 2) {
+      cont.appendChild(el("h2", { clase: "titulo-seccion", texto: "Imperdibles de " + (reg ? reg.nombre : "la región") }));
+      cont.appendChild(el("div", { clase: "carrusel-destacados" }, top.map(tarjetaDestacada)));
+    }
     cont.appendChild(el("h2", { clase: "titulo-seccion", texto: "Explora " + (reg ? reg.nombre : "") }));
     var hay = 0;
     FILAS.forEach(function (fila) {
@@ -333,6 +468,7 @@
   }
 
   CR.hoy = { bloque: bloqueHoy, dia: dia, iluminacion: iluminacion, nombreFase: nombreFase };
+  CR.llegar = { bloque: bloqueLlegar, estimacion: estimacion };
   CR.portada = { pintar: pintarPortada, filas: FILAS };
 
   CR.modulos.push({

@@ -125,7 +125,8 @@
   function datosFicha(p) {
     var reg = CR.region(p._region || p.region_slug);
     var filas = [];
-    [["acceso", "Cómo llegar"], ["temporada", "Temporada"], ["dificultad", "Dificultad"], ["recomendaciones", "Recomendaciones"]].forEach(function (f) {
+    // «Cómo llegar» (campo acceso) se muestra en el bloque de llegada de portada.js; en el audio se lee aparte.
+    [["temporada", "Temporada"], ["dificultad", "Dificultad"], ["recomendaciones", "Recomendaciones"]].forEach(function (f) {
       var v = texto(p[f[0]]); if (!sinDato(v)) filas.push({ campo: f[0], titulo: f[1], valor: v });
     });
     var precio = texto(p.precio_entrada), det = (p.fuentes_detalle || {}).precio_entrada;
@@ -137,6 +138,7 @@
     var fuentes = (p.fuentes || []).map(CR.util.https).filter(Boolean);
     var sub = [CR.util.etiquetaTipo(p.tipo), sinDato(p.comuna) ? (lugarTexto(p) || null) : p.comuna, reg && reg.nombre].filter(Boolean).join(" · ");
     var hablado = [p.nombre + ".", sub + ".", sinDato(p.resumen) ? "" : texto(p.resumen)];
+    if (!sinDato(texto(p.acceso))) hablado.push("Cómo llegar: " + texto(p.acceso));
     filas.forEach(function (f) { hablado.push(f.titulo + ": " + f.valor); });
     if (b) hablado.push("Bencinera más cercana: " + (b.q.nombre || "sin nombre") + ", a " + kmHablados(b.d) + " en línea recta.");
     if (c) hablado.push("Camping más cercano: " + (c.q.nombre || "sin nombre") + ", a " + kmHablados(c.d) + ".");
@@ -212,6 +214,7 @@
       nodos.push(el("p", { clase: "nota" }, ["Texto: ", el("a", { href: rf.url, target: "_blank", rel: "noopener", texto: rf.texto || "Wikipedia" }), " · " + (rf.licencia || "CC BY-SA 4.0") + " · ",
         el("a", { href: rf.url, target: "_blank", rel: "noopener", texto: "📖 leer el artículo completo" })]));
     }
+    if (CR.llegar && typeof p.lat === "number") { try { nodos.push(CR.llegar.bloque(p)); } catch (e) { console.error(e); } }
     var dl = el("dl", { clase: "datos-ficha" });
     d.filas.forEach(function (f) {
       dl.appendChild(el("dt", { texto: f.titulo }));
@@ -440,6 +443,7 @@
     var cta = botonesDirectos(p, det);
     if (cta) nodos.splice(3, 0, cta); // justo bajo el título: WhatsApp, Llamar, Cómo llegar
     nodos.push(el("p", { clase: "resumen", texto: d.resumen }));
+    if (CR.llegar && typeof p.lat === "number" && !/bencineras/.test(capa ? capa.clave : "")) { try { nodos.push(CR.llegar.bloque(p)); } catch (e) { console.error(e); } }
     if (d.servicios.length) {
       nodos.push(el("h3", { texto: "Servicios" }));
       nodos.push(el("ul", { clase: "servicios" }, d.servicios.map(function (s) { return el("li", {}, [el("span", { "aria-hidden": "true", texto: s[1] }), " " + s[0]]); })));

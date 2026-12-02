@@ -432,3 +432,66 @@ ul.servicios li { background: var(--superficie2); border-radius: 999px; padding:
 .hoy-lugar .nota { margin: 0 0 10px; font-size: .78rem; }
 .hoy-clima { width: 100%; justify-content: center; }
 @media (max-width: 360px) { .hoy-datos { grid-template-columns: repeat(2, 1fr); } }
+
+/* Portada con foto de la región (portada.js) */
+.hero.con-foto {
+  position: relative; margin: -16px -16px 14px; padding: 26px 20px 30px; min-height: 300px; color: #fff;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  background: linear-gradient(180deg, rgba(10, 20, 26, .18) 0%, rgba(10, 20, 26, .25) 45%, rgba(10, 20, 26, .78) 100%), var(--hero-foto) center / cover no-repeat, var(--verde);
+  border-radius: 0 0 26px 26px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+}
+.hero.con-foto h1 { color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .45); margin-top: 4px; }
+.hero.con-foto p { color: rgba(255, 255, 255, .92); text-shadow: 0 1px 6px rgba(0, 0, 0, .5); margin-bottom: 4px; }
+.hero.con-foto .logo-hero { width: 104px; margin-bottom: 2px; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .45)); }
+.hero-credito { position: absolute; right: 12px; bottom: 6px; font-size: .62rem; color: rgba(255, 255, 255, .75); max-width: 80%; text-align: right; }
+
+/* Imperdibles (portada.js) */
+.carrusel-destacados {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 0 -16px 6px; padding: 4px 16px 14px;
+}
+.carrusel-destacados::-webkit-scrollbar { display: none; }
+.destacada {
+  flex: 0 0 84%; max-width: 340px; display: flex; flex-direction: column; text-align: left; padding: 0; border: 0; cursor: pointer;
+  border-radius: 20px; overflow: hidden; background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra); scroll-snap-align: start; font: inherit;
+}
+.destacada-foto { position: relative; display: block; aspect-ratio: 16 / 10; background: linear-gradient(140deg, #1E5B43, #2B7BB9); }
+.destacada-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.destacada-foto .chip-tipo {
+  position: absolute; left: 10px; top: 10px; padding: 4px 10px; border-radius: 999px; font-size: .74rem; font-weight: 700;
+  background: rgba(255, 255, 255, .92); color: #16222A; box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
+}
+.destacada-texto { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; }
+.destacada .nombre { font-size: 1.08rem; font-weight: 800; line-height: 1.2; }
+.destacada .lugar { font-size: .8rem; color: var(--tinta2); }
+.destacada .desc {
+  font-size: .88rem; line-height: 1.4; color: var(--tinta); opacity: .88;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.destacada .llegar-mini { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .8rem; font-weight: 600; color: var(--verde2); }
+.destacada .llegar-mini svg { width: 18px; height: 18px; }
+.destacada:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
+
+/* Cómo llegar (portada.js) */
+.llegar { margin: 14px 0; padding: 14px; border-radius: 18px; background: var(--superficie); border: 1px solid var(--borde); box-shadow: var(--sombra); }
+.llegar h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.llegar-resumen { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--superficie2); margin-bottom: 10px; }
+.llegar-resumen b { font-size: 1rem; }
+.llegar-resumen span { font-size: .88rem; color: var(--tinta2); }
+.llegar-acceso { font-size: .9rem; margin: 0 0 10px; }
+.llegar-modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.llegar-modos .modo {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 14px; text-decoration: none;
+  border: 1px solid var(--borde); background: var(--superficie2); color: var(--tinta); font-size: .8rem; font-weight: 600; text-align: center;
+}
+.llegar-modos .modo svg { color: var(--verde2); }
+.llegar-modos .modo:active { transform: scale(.98); }
+.llegar .nota { margin: 0; font-size: .76rem; }
+
+/* Interruptor Mapa / Satélite (se muestra solo con proveedor satelital configurado) */
+.interruptor-mapa {
+  display: inline-flex; padding: 3px; margin: 0 0 22px 10px !important; border-radius: 999px; background: rgba(255, 255, 255, .96);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .25);
+}
+.interruptor-mapa button { border: 0; background: transparent; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: .86rem; font-weight: 600; color: #1d2b22; cursor: pointer; }
+.interruptor-mapa button[aria-pressed="true"] { background: var(--verde); color: #fff; }

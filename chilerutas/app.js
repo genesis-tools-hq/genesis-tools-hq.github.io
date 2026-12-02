@@ -26,6 +26,10 @@
     { clave: "servicios", nombre: "Tiendas de pesca y outdoor", icono: "🛍️", color: "--c-servicios" }
   ];
   CR.CAPAS = CAPAS;
+  // Proveedor satelital: vacío hasta tener cuenta con licencia comercial (p. ej. Esri Location Platform, capa
+  // «arcgis/imagery», con clave de API restringida al dominio). url con {z}/{y}/{x} o {z}/{x}/{y}.
+  var SATELITE = { url: "", atribucion: "", maxZoom: 18 };
+  CR.SATELITE = SATELITE;
 
   var TIPOS = {
     fuel: "Bencinera", camp_site: "Camping", caravan_site: "Camping para casas rodantes", fishing: "Pesca",
@@ -191,13 +195,36 @@
   function crearMapa() {
     if (mapa) return mapa;
     mapa = CR.mapa = L.map("mapa", { zoomControl: true, attributionControl: true, zoomSnap: 0.5 }).setView([-39.8, -72.6], 8);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    var base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, crossOrigin: "anonymous",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>'
     }).addTo(mapa);
     mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-    // Vista satélite: se abre en Google Maps (enlace público y gratuito). Las capas satelitales gratuitas
-    // (Esri, EOX) no permiten uso comercial sin cuenta o licencia, por eso no se dibujan dentro del mapa.
+    // Satélite DENTRO del mapa: se activa solo con un proveedor cuya licencia permita uso comercial (requiere cuenta
+    // del propietario). Mientras SATELITE.url esté vacío, el botón abre la vista satélite en Google Maps.
+    if (SATELITE.url) {
+      var sat = L.tileLayer(SATELITE.url, { maxZoom: SATELITE.maxZoom || 18, attribution: SATELITE.atribucion });
+      var Interruptor = L.Control.extend({
+        options: { position: "bottomleft" },
+        onAdd: function (m) {
+          var caja = L.DomUtil.create("div", "interruptor-mapa");
+          caja.setAttribute("role", "group"); caja.setAttribute("aria-label", "Tipo de mapa");
+          [["mapa", "Mapa"], ["sat", "Satélite"]].forEach(function (o) {
+            var b = L.DomUtil.create("button", "", caja);
+            b.type = "button"; b.textContent = o[1]; b.setAttribute("aria-pressed", String(o[0] === "mapa"));
+            L.DomEvent.on(b, "click", function () {
+              var enSat = o[0] === "sat";
+              if (enSat) { m.removeLayer(base); sat.addTo(m); } else { m.removeLayer(sat); base.addTo(m); }
+              Array.prototype.forEach.call(caja.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+              document.getElementById("mapa").classList.toggle("en-satelite", enSat);
+            });
+          });
+          L.DomEvent.disableClickPropagation(caja);
+          return caja;
+        }
+      });
+      new Interruptor().addTo(mapa);
+    } else {
     var Sat = L.Control.extend({
       options: { position: "bottomleft" },
       onAdd: function (m) {
@@ -213,6 +240,7 @@
       }
     });
     new Sat().addTo(mapa);
+    }
     CAPAS.forEach(function (capa) {
       var col = color(capa);
       var g = L.markerClusterGroup({
