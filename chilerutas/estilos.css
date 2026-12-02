@@ -383,13 +383,52 @@ ul.servicios li { background: var(--superficie2); border-radius: 999px; padding:
 }
 .tarjeta-foto:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
 
-/* Hoy en el lugar (portada.js) */
-.hoy-lugar { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--superficie2); border-left: 4px solid var(--ambar); }
-.hoy-lugar h3 { margin: 0 0 8px; }
-.hoy-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; text-align: center; }
-.hoy-datos div { display: flex; flex-direction: column; align-items: center; background: var(--superficie); border-radius: 10px; padding: 6px 4px; }
-.hoy-datos .ico { font-size: 1.3rem; }
-.hoy-datos b { font-size: 1.02rem; }
-.hoy-datos span:last-child { font-size: .75rem; color: var(--tinta2); }
-.hoy-lugar .solunar { margin: 0 0 4px; font-size: .92rem; }
-.hoy-lugar .nota { margin: 0 0 8px; }
+/* Hoy en el lugar (portada.js): gráfico del día con sol, luna y horas de pesca */
+.hoy-lugar {
+  margin: 14px 0; padding: 14px 14px 12px; border-radius: 18px; background: var(--superficie);
+  border: 1px solid var(--borde); box-shadow: var(--sombra);
+}
+.hoy-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.hoy-cabeza h3 { margin: 0; font-size: 1.05rem; }
+.hoy-fecha { font-size: .8rem; color: var(--tinta2); }
+.grafico-dia { display: block; width: 100%; height: auto; }
+.grafico-dia text { font-family: inherit; }
+.grafico-dia .g-eje { font-size: 9px; fill: var(--tinta2); }
+.grafico-dia .g-hora { font-size: 9.5px; font-weight: 700; fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .45); stroke-width: 2.5px; }
+.grafico-dia .g-ahora { font-size: 9px; font-weight: 700; fill: #fff; }
+.grafico-dia .g-pista { fill: var(--superficie2); }
+.hoy-leyenda { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 2px 10px; font-size: .76rem; color: var(--tinta2); }
+.hoy-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+.hoy-leyenda i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; }
+.hoy-leyenda .l-sol { background: #FFC24A; }
+.hoy-leyenda .l-luna { background: repeating-linear-gradient(90deg, #8F9AA8 0 3px, transparent 3px 6px); }
+.hoy-leyenda .l-mayor { background: #E39A2D; height: 8px; border-radius: 4px; }
+.hoy-leyenda .l-menor { background: #2B7BB9; height: 6px; border-radius: 3px; }
+.hoy-datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.hoy-dato {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; text-align: center;
+  padding: 8px 4px 7px; border-radius: 12px; background: var(--superficie2); color: var(--tinta); min-width: 0;
+}
+.hoy-dato svg { flex: none; }
+.hoy-dato b { font-size: 1rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.hoy-dato span:last-child { font-size: .68rem; color: var(--tinta2); line-height: 1.15; }
+.hoy-dato .num-grande { font-size: 1.15rem; font-weight: 800; color: var(--ambar); height: 30px; line-height: 30px; }
+.hoy-dato .peces { display: flex; gap: 1px; height: 30px; align-items: center; }
+.hoy-dato .pez { color: var(--borde); }
+.hoy-dato .pez.on { color: #2B7BB9; }
+.hoy-proxima {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px;
+  padding: 10px 12px; border-radius: 12px; background: linear-gradient(120deg, rgba(227, 154, 45, .16), rgba(43, 123, 185, .12));
+  border: 1px solid rgba(227, 154, 45, .35); margin-bottom: 8px;
+}
+.hoy-proxima b { font-size: .95rem; }
+.hoy-proxima span { font-size: .85rem; color: var(--tinta2); }
+.hoy-proxima.activa { background: rgba(227, 154, 45, .22); border-color: #E39A2D; }
+.hoy-periodos { list-style: none; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px; }
+.hoy-periodos li { display: flex; align-items: center; gap: 6px; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.hoy-periodos i { width: 8px; height: 8px; border-radius: 50%; background: #2B7BB9; flex: none; }
+.hoy-periodos li.mayor i { background: #E39A2D; }
+.hoy-periodos small { color: var(--tinta2); margin-left: auto; }
+.hoy-lugar .nota { margin: 0 0 10px; font-size: .78rem; }
+.hoy-clima { width: 100%; justify-content: center; }
+@media (max-width: 360px) { .hoy-datos { grid-template-columns: repeat(2, 1fr); } }
