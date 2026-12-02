@@ -240,6 +240,13 @@
       if (!sinDato(p.resumen)) d.appendChild(el("p", { texto: p.resumen }));
       d.appendChild(el("p", {}, [el("span", { clase: "etiqueta " + (p.verificado ? "ok" : "rev"), texto: p.verificado ? "✓ Datos verificados" : "Datos en verificación" })]));
       if (p.coordenadas_nota && !p.coordenadas_fuente) d.appendChild(el("p", { clase: "nota", texto: "Ubicación aproximada." }));
+    } else {
+      var lg = p.lugar || {}, det = p.detalle || {};
+      var donde = [lg.localidad, lg.comuna && lg.comuna !== lg.localidad ? lg.comuna : null].filter(Boolean).join(", ");
+      if (donde) d.appendChild(el("p", { clase: "nota", texto: "📍 " + donde }));
+      var iconos = (det.servicios || []).map(function (s) { return s[1]; }).join(" ") + (det.combustibles ? " ⛽ " + det.combustibles.join(" · ") : "");
+      if (iconos.trim()) d.appendChild(el("p", { clase: "iconos-servicios", title: (det.servicios || []).map(function (s) { return s[0]; }).join(", "), texto: iconos }));
+      if (det.precio) d.appendChild(el("p", { clase: "nota", texto: "💲 " + det.precio }));
     }
     var acciones = el("div", { clase: "acciones" });
     var fuentes = (p.fuentes || []).map(https).filter(Boolean);
@@ -250,7 +257,7 @@
       clase: "boton primario", target: "_blank", rel: "noopener", texto: "Cómo llegar",
       href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon
     }));
-    if (typeof CR.fichaCompleta === "function" && (capa.clave === "destinos" || f0)) {
+    if (typeof CR.fichaCompleta === "function") {
       acciones.appendChild(el("button", { clase: "boton secundario", type: "button", texto: "Ficha completa", onclick: function () { CR.fichaCompleta(p, capa); } }));
     }
     if (CR.ruta && typeof CR.ruta.agregar === "function") {

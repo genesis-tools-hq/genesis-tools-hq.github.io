@@ -15,8 +15,13 @@
     playa: ["#2B7BB9", "#E8C98A", "#F7EBD0"], volcan: ["#5A3A2E", "#C8453A", "#F3D2C4"], parque: ["#1E5B43", "#3C8D4F", "#DCEFD9"],
     termas: ["#6B4E8A", "#E39A2D", "#F5E1C4"], mirador: ["#1E5B43", "#E39A2D", "#F6E7C8"]
   };
+  PALETAS.camping = ["#1E5B43", "#E39A2D", "#E4F1DE"]; PALETAS.bencina = ["#3A4A5A", "#C8453A", "#E6EAEE"];
+  PALETAS.pesca = ["#1C4E6E", "#3B8FC4", "#D6EEF7"];
   function claveTipo(t) {
     t = String(t || "").toLowerCase();
+    if (/camp|caravan/.test(t)) return "camping";
+    if (/fuel|bencin/.test(t)) return "bencina";
+    if (/fish|pesca/.test(t)) return "pesca";
     if (/cascad|salto/.test(t)) return "cascada";
     if (/lago|laguna/.test(t)) return "lago";
     if (/r[ií]o/.test(t)) return "rio";
@@ -30,7 +35,10 @@
     var k = claveTipo(p.tipo), c = PALETAS[k];
     var agua = k === "cascada" ? '<path d="M150 30 C146 70 154 100 150 150" stroke="' + c[2] + '" stroke-width="16" fill="none" opacity=".9"/><ellipse cx="150" cy="150" rx="46" ry="8" fill="' + c[2] + '"/>'
       : (k === "lago" || k === "rio" || k === "playa") ? '<path d="M0 128 Q75 118 150 128 T300 128 V170 H0Z" fill="' + c[1] + '" opacity=".85"/>'
-      : k === "volcan" ? '<path d="M120 52 L180 52 L176 44 L124 44Z" fill="#fff" opacity=".75"/>' : "";
+      : k === "volcan" ? '<path d="M120 52 L180 52 L176 44 L124 44Z" fill="#fff" opacity=".75"/>'
+      : k === "camping" ? '<path d="M96 150 L150 86 L204 150Z" fill="' + c[1] + '"/><path d="M150 86 L136 150 H164Z" fill="#7A4A12" opacity=".55"/><path d="M60 150 L72 118 L84 150Z M224 150 L238 112 L252 150Z" fill="' + c[0] + '"/>'
+      : k === "pesca" ? '<path d="M0 128 Q75 118 150 128 T300 128 V170 H0Z" fill="' + c[1] + '" opacity=".85"/><path d="M196 40 Q232 90 210 128" stroke="#5A3A2E" stroke-width="3" fill="none"/><path d="M118 140 q18 -12 36 0 q-18 12 -36 0z M154 140 l10 -7 v14z" fill="#fff" opacity=".85"/>'
+      : k === "bencina" ? '<rect x="122" y="78" width="46" height="72" rx="6" fill="' + c[1] + '"/><rect x="130" y="88" width="30" height="18" rx="3" fill="#fff" opacity=".85"/><path d="M168 96 h14 v36 a6 6 0 0 0 12 0 v-28" stroke="' + c[0] + '" stroke-width="5" fill="none"/>' : "";
     var svg = '<svg viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustración de ' + k + '">' +
       '<rect width="300" height="170" fill="' + c[2] + '"/><circle cx="248" cy="38" r="18" fill="#F2B85C"/>' +
       '<path d="M0 140 L70 62 L118 112 L170 44 L236 120 L300 76 V170 H0Z" fill="' + c[0] + '"/>' +
@@ -49,15 +57,19 @@
     var lista = Array.isArray(p.fotos) ? p.fotos : (p.foto && typeof p.foto === "object" ? [p.foto] : []);
     return lista.filter(function (f) { return f && urlFoto(f.url) && f.autor && f.licencia; }).slice(0, 4);
   }
-  function foto(p) {
+  function foto(p, entorno) {
     var lista = fotosDe(p);
     if (!lista.length) return null;
-    var fig = document.createElement("figure"); fig.className = "foto-ficha";
+    var fig = document.createElement("figure"); fig.className = "foto-ficha" + (entorno ? " entorno" : "");
     var carrusel = document.createElement("div"); carrusel.className = "carrusel";
     var cap = document.createElement("figcaption");
+    if (entorno) {
+      var marca = document.createElement("span"); marca.className = "marca-entorno"; marca.textContent = "Foto del entorno · " + entorno;
+      fig.appendChild(marca);
+    }
     function credito(i) {
       var f = lista[i];
-      cap.textContent = (lista.length > 1 ? (i + 1) + "/" + lista.length + " · " : "") + "Foto: " + f.autor + " · " + f.licencia + " · ";
+      cap.textContent = (entorno ? "Foto referencial del entorno, no del lugar. " : "") + (lista.length > 1 ? (i + 1) + "/" + lista.length + " · " : "") + "Foto: " + f.autor + " · " + f.licencia + " · ";
       var a = document.createElement("a"); a.target = "_blank"; a.rel = "noopener";
       a.href = CR.util.https(f.fuente) || "https://commons.wikimedia.org/"; a.textContent = "Wikimedia Commons";
       cap.appendChild(a);
@@ -205,8 +217,163 @@
     CR.abrirHoja(nodos);
   }
 
+  // ---------- ficha de camping, pesca, bencinera y servicios (datos de OpenStreetMap) ----------
+  var CLASES = { basic: "Básico", standard: "Estándar", serviced: "Con servicios", deluxe: "Premium", backcountry: "Agreste", non_designated: "No oficial" };
+  var DIAS = { Mo: "lun", Tu: "mar", We: "mié", Th: "jue", Fr: "vie", Sa: "sáb", Su: "dom", PH: "festivos" };
+  function horarioES(h) {
+    if (!h) return null;
+    if (/^24\/7$/.test(h.trim())) return "Todos los días, las 24 horas";
+    return h.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g, function (m) { return DIAS[m]; })
+      .replace(/\boff\b/g, "cerrado").replace(/;\s*/g, " · ").replace(/\bJan\b/, "ene").replace(/\bFeb\b/, "feb").replace(/\bDec\b/, "dic")
+      .replace(/\bNov\b/, "nov").replace(/\bMar\b/, "mar");
+  }
+  function listaY(a) { return a.length <= 1 ? (a[0] || "") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1]; }
+  function lugarTexto(p) {
+    var l = p.lugar || {}, partes = [];
+    if (l.localidad) partes.push(l.localidad);
+    if (l.comuna && l.comuna !== l.localidad) partes.push("comuna de " + l.comuna);
+    return partes.join(", ");
+  }
+  function cercanoDistinto(p, clave, max) {
+    var m = null;
+    Object.keys(CR.datos).forEach(function (s) {
+      (CR.datos[s][clave] || []).forEach(function (q) {
+        if (q === p || typeof q.lat !== "number") return;
+        var d = CR.util.distanciaKm(p.lat, p.lon, q.lat, q.lon);
+        if (d <= (max || 1e9) && (!m || d < m.d)) m = { q: q, d: d };
+      });
+    });
+    return m;
+  }
+  function destinoConFoto(p, max) {
+    var m = null;
+    Object.keys(CR.datos).forEach(function (s) {
+      (CR.datos[s].destinos || []).forEach(function (q) {
+        if (!fotosDe(q).length || typeof q.lat !== "number") return;
+        var d = CR.util.distanciaKm(p.lat, p.lon, q.lat, q.lon);
+        if (d <= max && (!m || d < m.d)) m = { q: q, d: d };
+      });
+    });
+    return m;
+  }
+  function celularCL(tel) {
+    var n = String(tel || "").split(/[;,/]/)[0].replace(/\D/g, "");
+    if (/^9\d{8}$/.test(n)) n = "56" + n;
+    return /^569\d{8}$/.test(n) ? n : null;
+  }
+
+  function datosPunto(p, capa) {
+    var det = p.detalle || {}, clave = capa ? capa.clave : "camping", reg = CR.region(p._region || p.region_slug);
+    var nombreTipo = CR.util.etiquetaTipo(p.tipo) || (capa && capa.nombre) || "Lugar";
+    var lugar = lugarTexto(p) || det.localidad || "";
+    var sub = [nombreTipo, lugar || null, reg && reg.nombre].filter(Boolean).join(" · ");
+    var serv = (det.servicios || []).map(function (s) { return s[0]; });
+    var atractivo = cercanoDistinto(p, "destinos", 40), bencina = clave === "bencineras" ? null : cercanoDistinto(p, "bencineras"),
+      otro = cercanoDistinto(p, clave === "bencineras" ? "bencineras" : "camping", 30);
+
+    // Resumen escrito a partir de los datos (sin inventar nada que no esté en la fuente).
+    var r = [];
+    var queEs = clave === "camping" ? (det.agreste === "yes" || det.clase === "backcountry" ? "Camping agreste" : det.clase === "non_designated" ? "Lugar no oficial para acampar" : "Camping")
+      : clave === "bencineras" ? "Bencinera" + (det.marca && !/sin dato/i.test(det.marca) ? " " + det.marca : "") : nombreTipo;
+    r.push(queEs + (lugar ? " en " + lugar : "") + ".");
+    var FRASE = { "Acceso silla de ruedas": "acceso para silla de ruedas", "Fogatas": "zona de fogatas", "Mesas": "mesas", "Quinchos / parrillas": "quinchos" };
+    var aloja = serv.filter(function (s) { return /^(Carpas|Casas rodantes|Cabañas)$/.test(s); });
+    var tiene = serv.filter(function (s) { return aloja.indexOf(s) < 0; }).map(function (s) { return FRASE[s] || s.toLowerCase(); });
+    if (tiene.length) r.push("Tiene " + listaY(tiene) + ".");
+    if (aloja.length) r.push("Recibe " + listaY(aloja.map(function (s) { return s.toLowerCase(); })) + ".");
+    if (det.combustibles) r.push("Combustibles informados: " + listaY(det.combustibles) + ".");
+    if (atractivo) r.push("Está a " + kmHablados(atractivo.d) + " de " + atractivo.q.nombre + ".");
+    if (det.precio) r.push(det.precio === "Gratis" ? "Figura como gratuito." : /^De pago/.test(det.precio) ? "Es de pago; el monto no está informado." : "Precio informado: " + det.precio + ".");
+    if (det.no_permite) r.push("No permite o no tiene: " + listaY(det.no_permite.map(function (s) { return s.toLowerCase(); })) + ".");
+    // En OSM muchos campings comerciales figuran como «private» (terreno privado que recibe clientes): solo se advierte si no lo es.
+    if (det.acceso_osm === "private" && !serv.length && !det.precio && !det.telefono) r.push("Figura como acceso privado: pide autorización antes de entrar.");
+    var completo = serv.length || det.precio || det.telefono || det.web || det.horario;
+    if (!completo) r.push("Todavía no tenemos sus servicios ni precios confirmados: consulta antes de ir.");
+
+    var filas = [];
+    if (det.precio) filas.push(["💲 Precio", det.precio]);
+    if (det.horario) filas.push(["🕑 Horario", horarioES(det.horario)]);
+    if (det.capacidad) filas.push(["👥 Capacidad", det.capacidad + " sitios o personas (según la fuente)"]);
+    if (det.clase && CLASES[det.clase]) filas.push(["🏷️ Tipo", CLASES[det.clase]]);
+    if (det.calle || det.localidad) filas.push(["📍 Dirección", [det.calle, det.localidad].filter(Boolean).join(", ")]);
+    if (det.operador) filas.push(["🏢 Administra", det.operador]);
+    if (det.reserva && /yes|required|recommended/.test(det.reserva)) filas.push(["📅 Reserva", /required/.test(det.reserva) ? "Obligatoria" : "Recomendada"]);
+    if (atractivo) filas.push(["⭐ Atractivo cercano", atractivo.q.nombre + " · " + CR.util.fmtKm(atractivo.d)]);
+    if (bencina) filas.push(["⛽ Bencinera más cercana", (bencina.q.nombre || "Bencinera") + " · " + CR.util.fmtKm(bencina.d)]);
+    if (otro) filas.push([clave === "bencineras" ? "⛽ Otra bencinera" : "⛺ Otro camping cerca", (otro.q.nombre || "Sin nombre") + " · " + CR.util.fmtKm(otro.d)]);
+
+    var hablado = [p.nombre + ".", sub + "."].concat(r);
+    if (det.descripcion_es) hablado.push("Nota de la comunidad: " + det.descripcion_es);
+    if (det.horario) hablado.push("Horario: " + horarioES(det.horario) + ".");
+    if (bencina) hablado.push("Bencinera más cercana a " + kmHablados(bencina.d) + " en línea recta.");
+    hablado.push("Son datos colaborativos de OpenStreetMap: confírmalos antes de ir.");
+    return { sub: sub, resumen: r.join(" "), filas: filas, servicios: det.servicios || [], det: det, completo: !!completo, hablado: hablado.join(" ") };
+  }
+
+  function fichaPunto(p, capa) {
+    var el = CR.util.el, d = datosPunto(p, capa), det = d.det;
+    var img = foto(p), cerca = null;
+    if (!img) { cerca = destinoConFoto(p, 25); if (cerca) img = foto({ nombre: cerca.q.nombre, fotos: fotosDe(cerca.q).slice(0, 2) }, cerca.q.nombre + " (" + CR.util.fmtKm(cerca.d) + ")"); }
+    var nodos = [img || ilustracion({ tipo: capa ? capa.clave : p.tipo }), el("h2", { id: "hoja-titulo", texto: p.nombre || "Sin nombre" }), el("p", { clase: "tipo", texto: d.sub })];
+    nodos.push(el("p", {}, [el("span", { clase: "etiqueta rev", texto: d.completo ? "Datos de OpenStreetMap: confírmalos antes de ir" : "Ficha incompleta: consulta antes de ir" })]));
+
+    controles = null;
+    if (hayVoz()) {
+      controles = {
+        escuchar: el("button", { clase: "boton primario", type: "button", texto: "🔊 Escuchar", onclick: function () { hablar(d.hablado); } }),
+        pausa: el("button", { clase: "boton secundario", type: "button", texto: "⏸ Pausa", onclick: function () {
+          if (speechSynthesis.paused) { speechSynthesis.resume(); pintarControles("hablando"); } else { speechSynthesis.pause(); pintarControles("pausa"); }
+        } }),
+        detener: el("button", { clase: "boton secundario", type: "button", texto: "⏹ Detener", onclick: detener })
+      };
+      nodos.push(el("div", { clase: "barra-audio" }, [controles.escuchar, controles.pausa, controles.detener]));
+      pintarControles("parado");
+    }
+
+    nodos.push(el("p", { clase: "resumen", texto: d.resumen }));
+    if (d.servicios.length) {
+      nodos.push(el("h3", { texto: "Servicios" }));
+      nodos.push(el("ul", { clase: "servicios" }, d.servicios.map(function (s) { return el("li", {}, [el("span", { "aria-hidden": "true", texto: s[1] }), " " + s[0]]); })));
+    }
+    if (det.combustibles) nodos.push(el("ul", { clase: "servicios" }, det.combustibles.map(function (c) { return el("li", { texto: "⛽ " + c }); })));
+    if (det.descripcion_es) nodos.push(el("blockquote", { clase: "nota-comunidad" }, [el("strong", { texto: "Nota de la comunidad: " }), det.descripcion_es]));
+
+    var dl = el("dl", { clase: "datos-ficha" });
+    d.filas.forEach(function (f) { dl.appendChild(el("dt", { texto: f[0] })); dl.appendChild(el("dd", { texto: f[1] })); });
+    nodos.push(dl);
+
+    var contacto = [];
+    if (det.telefono) contacto.push(el("a", { clase: "boton secundario", href: "tel:" + det.telefono.split(/[;,/]/)[0].replace(/[^\d+]/g, ""), texto: "📞 Llamar" }));
+    var wa = celularCL(det.telefono);
+    if (wa) contacto.push(el("a", { clase: "boton secundario", href: "https://wa.me/" + wa, target: "_blank", rel: "noopener", texto: "💬 WhatsApp" }));
+    if (CR.util.https(det.web)) contacto.push(el("a", { clase: "boton secundario", href: det.web, target: "_blank", rel: "noopener", texto: "🌐 Sitio web" }));
+    ["instagram", "facebook"].forEach(function (k) { if (CR.util.https(det[k])) contacto.push(el("a", { clase: "boton secundario", href: det[k], target: "_blank", rel: "noopener", texto: k === "instagram" ? "Instagram" : "Facebook" })); });
+    if (contacto.length) { nodos.push(el("h3", { texto: "Contacto" })); nodos.push(el("div", { clase: "acciones" }, contacto)); }
+
+    var fav = el("button", { clase: "boton secundario", type: "button", texto: CR.favoritos && CR.favoritos.es(p) ? "★ Favorito" : "☆ Favorito" });
+    fav.addEventListener("click", function () { if (!CR.favoritos) return; var on = CR.favoritos.alternar(p); fav.textContent = on ? "★ Favorito" : "☆ Favorito"; });
+    nodos.push(el("div", { clase: "acciones" }, [
+      el("a", { clase: "boton primario", href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon, target: "_blank", rel: "noopener", texto: "Cómo llegar" }),
+      CR.ruta ? el("button", { clase: "boton secundario", type: "button", texto: "+ Mi ruta", onclick: function () { CR.ruta.agregar(p, capa); } }) : null,
+      CR.favoritos ? fav : null,
+      el("button", { clase: "boton secundario", type: "button", texto: "Ver en el mapa", onclick: function () { CR.cerrarHoja(); CR.verEnMapa(p); } })
+    ].filter(Boolean)));
+
+    // La comunidad de @chilerutas.cl ayuda a completar las fichas (fotos propias, precios, servicios).
+    nodos.push(el("div", { clase: "aporte" }, [
+      el("p", { texto: "¿Conoces este lugar? Mándanos fotos tuyas, precios o servicios y completamos la ficha." }),
+      el("a", { clase: "boton secundario", href: "https://ig.me/m/chilerutas.cl", target: "_blank", rel: "noopener", texto: "Enviar datos por Instagram" })
+    ]));
+    var fuente = CR.util.https(p.fuente);
+    nodos.push(el("p", { clase: "nota" }, ["Distancias en línea recta. Datos © colaboradores de OpenStreetMap (ODbL)" + (fuente ? " · " : "."),
+      fuente ? el("a", { href: fuente, target: "_blank", rel: "noopener", texto: "ver o corregir en OpenStreetMap" }) : null]));
+    CR.abrirHoja(nodos);
+  }
+
+  var fichaDestino = fichaCompleta;
+  fichaCompleta = function (p, capa) { return capa && capa.clave !== "destinos" ? fichaPunto(p, capa) : fichaDestino(p, capa); };
   CR.fichaCompleta = fichaCompleta;
-  CR.fichas = { datosFicha: datosFicha, claveTipo: claveTipo };
+  CR.fichas = { datosFicha: datosFicha, datosPunto: datosPunto, claveTipo: claveTipo, horarioES: horarioES };
 
   CR.modulos.push({
     nombre: "fichas",

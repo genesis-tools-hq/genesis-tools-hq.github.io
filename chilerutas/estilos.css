@@ -283,6 +283,14 @@ main { padding-top: calc(var(--barra) + env(safe-area-inset-top)); padding-botto
 .foto-popup { display: block; width: 100%; height: 120px; object-fit: cover; border-radius: 10px; margin: 0 0 2px; }
 .credito-foto { font-size: .68rem; color: var(--tinta2); margin: 0 0 6px; line-height: 1.25; }
 .foto-ficha { position: relative; }
+.foto-ficha .marca-entorno { position: absolute; left: 8px; top: 8px; z-index: 2; max-width: calc(100% - 64px); background: rgba(0,0,0,.62); color: #fff;
+  font-size: .72rem; font-weight: 600; padding: 4px 8px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ul.servicios { list-style: none; padding: 0; margin: 4px 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+ul.servicios li { background: var(--superficie2); border-radius: 999px; padding: 5px 11px; font-size: .9rem; }
+.nota-comunidad { margin: 4px 0 12px; padding: 10px 12px; border-left: 4px solid var(--acento, #E39A2D); background: var(--superficie2); border-radius: 0 10px 10px 0; font-size: .95rem; }
+.aporte { margin: 16px 0 8px; padding: 12px; border: 1px dashed var(--borde, #bbb); border-radius: 12px; }
+.aporte p { margin: 0 0 8px; }
+.iconos-servicios { font-size: 1.05rem; letter-spacing: 2px; margin: 2px 0 6px; }
 .foto-ficha .carrusel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 14px; background: var(--borde, #ddd); }
 .foto-ficha .carrusel::-webkit-scrollbar { display: none; }
 .foto-ficha img { flex: 0 0 100%; display: block; width: 100%; height: 230px; object-fit: cover; scroll-snap-align: center; }
