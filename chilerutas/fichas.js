@@ -218,6 +218,7 @@
     fav.addEventListener("click", function () { if (!CR.favoritos) return; var on = CR.favoritos.alternar(p); fav.textContent = on ? "★ Favorito" : "☆ Favorito"; });
     nodos.push(el("div", { clase: "acciones" }, [
       el("a", { clase: "boton primario", href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon, target: "_blank", rel: "noopener", texto: "Cómo llegar" }),
+      el("a", { clase: "boton secundario", href: CR.util.enlaceSatelite(p), target: "_blank", rel: "noopener", texto: "🛰️ Satélite" }),
       CR.ruta ? el("button", { clase: "boton secundario", type: "button", texto: "+ Mi ruta", onclick: function () { CR.ruta.agregar(p, capa); } }) : null,
       CR.favoritos ? fav : null,
       el("button", { clase: "boton secundario", type: "button", texto: "Ver en el mapa", onclick: function () { CR.cerrarHoja(); CR.verEnMapa(p); } })
@@ -292,6 +293,7 @@
     if (wa) b.push(el("a", { clase: "boton whatsapp", href: wa, target: "_blank", rel: "noopener", texto: "WhatsApp" }));
     if (det && det.telefono) b.push(el("a", { clase: "boton llamar", href: "tel:" + det.telefono.split(/[;,/]/)[0].replace(/[^\d+]/g, ""), texto: "📞 Llamar" }));
     b.push(el("a", { clase: "boton primario", href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon, target: "_blank", rel: "noopener", texto: "🧭 Cómo llegar" }));
+    b.push(el("a", { clase: "boton secundario", href: CR.util.enlaceSatelite(p), target: "_blank", rel: "noopener", texto: "🛰️ Satélite" }));
     return el("div", { clase: "cta" + (wa ? " con-wa" : "") }, b);
   }
 

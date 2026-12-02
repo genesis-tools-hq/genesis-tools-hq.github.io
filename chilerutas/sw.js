@@ -1,10 +1,10 @@
 /* Chile Rutas — parte 5/5: service worker.
-   - App, Leaflet, índice y región gratis: se guardan al instalar (versión fe7a3ec1a3).
+   - App, Leaflet, índice y región gratis: se guardan al instalar (versión 25de801aab).
    - Datos de regiones: se guardan cuando el usuario las abre (las pagadas, cifradas tal como vienen).
    - Teselas de OpenStreetMap: solo las que el usuario YA vio, con tope; nunca se descargan por adelantado
      (política de uso de tile.openstreetmap.org). Sin conexión, las teselas no vistas quedan en gris. */
 "use strict";
-var VERSION = "fe7a3ec1a3";
+var VERSION = "25de801aab";
 var NUCLEO = "cr-nucleo-" + VERSION, DATOS = "cr-datos", TESELAS = "cr-teselas";
 var ARCHIVOS = ["./", "index.html", "estilos.css", "app.js", "acceso.js", "ruta.js", "fichas.js", "manifest.webmanifest", "icono-192.png", "icono-512.png", "icono-maskable-512.png", "vendor/leaflet.js", "vendor/leaflet.css", "vendor/leaflet.markercluster.js", "vendor/MarkerCluster.css", "vendor/MarkerCluster.Default.css", "vendor/images/layers.png", "vendor/images/layers-2x.png", "vendor/images/marker-icon.png", "vendor/images/marker-icon-2x.png", "vendor/images/marker-shadow.png", "datos/cr_regiones.json", "datos/cr_llaves.json", "datos/cr_los-rios.json"];
 var MAX_TESELAS = 1500;

@@ -67,7 +67,10 @@
     return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
   }
   function fmtKm(k) { return k < 1 ? Math.round(k * 1000) + " m" : (k < 10 ? k.toFixed(1).replace(".", ",") : Math.round(k)) + " km"; }
-  CR.util = { el: el, https: https, distanciaKm: distanciaKm, fmtKm: fmtKm, etiquetaTipo: etiquetaTipo };
+  function enlaceSatelite(p) {
+    return "https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=17&center=" + p.lat + "," + p.lon;
+  }
+  CR.util = { el: el, https: https, distanciaKm: distanciaKm, fmtKm: fmtKm, etiquetaTipo: etiquetaTipo, enlaceSatelite: enlaceSatelite };
 
   function cargarJSON(ruta) {
     return fetch(ruta, { cache: "no-cache" }).then(function (r) {
@@ -190,6 +193,23 @@
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>'
     }).addTo(mapa);
     mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    // Vista satélite: se abre en Google Maps (enlace público y gratuito). Las capas satelitales gratuitas
+    // (Esri, EOX) no permiten uso comercial sin cuenta o licencia, por eso no se dibujan dentro del mapa.
+    var Sat = L.Control.extend({
+      options: { position: "bottomleft" },
+      onAdd: function (m) {
+        var a = L.DomUtil.create("a", "boton-satelite");
+        a.textContent = "🛰️ Satélite"; a.target = "_blank"; a.rel = "noopener"; a.href = "#";
+        a.title = "Ver esta zona en vista satélite (Google Maps)";
+        L.DomEvent.disableClickPropagation(a);
+        L.DomEvent.on(a, "click", function () {
+          var c = m.getCenter(), z = Math.max(5, Math.min(20, Math.round(m.getZoom())));
+          a.href = "https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&center=" + c.lat.toFixed(5) + "," + c.lng.toFixed(5) + "&zoom=" + z;
+        });
+        return a;
+      }
+    });
+    new Sat().addTo(mapa);
     CAPAS.forEach(function (capa) {
       var col = color(capa);
       var g = L.markerClusterGroup({
@@ -264,6 +284,7 @@
     if (wa) d.appendChild(el("a", { clase: "boton whatsapp ancho", href: wa, target: "_blank", rel: "noopener", texto: "WhatsApp directo" }));
     var fuentes = (p.fuentes || []).map(https).filter(Boolean);
     var fuente = fuentes[0] || https(p.fuente) || https(p.sitio_web);
+    acciones.appendChild(el("a", { clase: "boton secundario", href: CR.util.enlaceSatelite(p), target: "_blank", rel: "noopener", texto: "🛰️ Satélite" }));
     if (fuente) acciones.appendChild(el("a", { clase: "boton secundario", href: fuente, target: "_blank", rel: "noopener", texto: "Fuente" }));
     if (https(p.sitio_web) && https(p.sitio_web) !== fuente) acciones.appendChild(el("a", { clase: "boton secundario", href: https(p.sitio_web), target: "_blank", rel: "noopener", texto: "Sitio web" }));
     acciones.appendChild(el("a", {

@@ -176,7 +176,13 @@ main { padding-top: calc(var(--barra) + env(safe-area-inset-top)); padding-botto
 .ficha .acciones a, .ficha .acciones button { min-height: 38px; padding: 6px 12px; font-size: .88rem; }
 .leaflet-container a.boton.primario { color: #fff; }
 .leaflet-control-attribution { font-size: 11px; }
+.leaflet-container a.boton-satelite {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 14px; margin: 0 0 22px 10px !important;
+  background: #fff; color: #1d2b22; font-weight: 600; font-size: .9rem; text-decoration: none;
+  border-radius: 999px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
 @media (prefers-color-scheme: dark) {
+  .leaflet-container a.boton-satelite { background: rgba(24, 33, 39, .95); color: var(--tinta); }
   .leaflet-control-attribution, .leaflet-bar a { background: rgba(24, 33, 39, .9) !important; color: var(--tinta2) !important; }
   .leaflet-control-attribution a { color: var(--verde2) !important; }
 }
