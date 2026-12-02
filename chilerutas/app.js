@@ -289,7 +289,7 @@
     if (f0 && /^datos\/fotos\/[a-z0-9-]+\.jpg$/.test(f0.url) && f0.autor && f0.licencia) {
       var mini = el("img", { clase: "foto-popup", src: f0.url, alt: p.nombre || "Foto", loading: "lazy" });
       mini.onerror = function () { mini.remove(); credito.remove(); };
-      var credito = el("p", { clase: "credito-foto", texto: "Foto: " + f0.autor + " · " + f0.licencia + " · Wikimedia Commons" });
+      var credito = el("p", { clase: "credito-foto", texto: (f0.cerca_m >= 150 ? "Foto del sector (a " + fmtKm(f0.cerca_m / 1000) + ") · " : "") + "Foto: " + f0.autor + " · " + f0.licencia + " · Wikimedia Commons" });
       d.appendChild(mini); d.appendChild(credito);
     }
     d.appendChild(el("h3", { texto: p.nombre || "Sin nombre" }));

@@ -78,7 +78,9 @@
     }
     function credito(i) {
       var f = lista[i];
-      cap.textContent = (entorno ? "Foto referencial del entorno, no del lugar. " : "") + (lista.length > 1 ? (i + 1) + "/" + lista.length + " · " : "") + "Foto: " + f.autor + " · " + f.licencia + " · ";
+      var sector = entorno ? "" : f.otro_tramo ? "Foto del mismo río; puede ser de otro tramo. "
+        : f.cerca_m >= 150 ? "Foto del sector, tomada a " + CR.util.fmtKm(f.cerca_m / 1000) + " del punto. " : "";
+      cap.textContent = (entorno ? "Foto referencial del entorno, no del lugar. " : sector) + (lista.length > 1 ? (i + 1) + "/" + lista.length + " · " : "") + "Foto: " + f.autor + " · " + f.licencia + " · ";
       var a = document.createElement("a"); a.target = "_blank"; a.rel = "noopener";
       a.href = CR.util.https(f.fuente) || "https://commons.wikimedia.org/"; a.textContent = "Wikimedia Commons";
       cap.appendChild(a);
@@ -277,11 +279,15 @@
     });
     return m;
   }
-  function destinoConFoto(p, max) {
+  // Respaldo de foto: el atractivo, lago o río con foto más cercano (rotulado «foto del entorno»).
+  // En pesca solo vale una foto de agua: lagos, ríos y lagunas con foto, o atractivos de agua (playa, cascada).
+  var AGUA = /lago|laguna|r[ií]o|embalse|aguas|playa|cascad|salto|estero|slipway|fishing/;
+  function destinoConFoto(p, max, soloAgua) {
     var m = null;
     Object.keys(CR.datos).forEach(function (s) {
-      (CR.datos[s].destinos || []).forEach(function (q) {
-        if (!fotosDe(q).length || typeof q.lat !== "number") return;
+      (CR.datos[s].destinos || []).concat(CR.datos[s].pesca || []).forEach(function (q) {
+        if (q === p || !fotosDe(q).length || typeof q.lat !== "number") return;
+        if (soloAgua && !AGUA.test(String(q.tipo || ""))) return;
         var d = CR.util.distanciaKm(p.lat, p.lon, q.lat, q.lon);
         if (d <= max && (!m || d < m.d)) m = { q: q, d: d };
       });
@@ -422,7 +428,8 @@
   function fichaPunto(p, capa) {
     var el = CR.util.el, d = datosPunto(p, capa), det = d.det;
     var img = foto(p), cerca = null;
-    if (!img) { cerca = destinoConFoto(p, 25); if (cerca) img = foto({ nombre: cerca.q.nombre, fotos: fotosDe(cerca.q).slice(0, 2) }, cerca.q.nombre + " (" + CR.util.fmtKm(cerca.d) + ")"); }
+    var enPesca = capa && capa.clave === "pesca";
+    if (!img) { cerca = destinoConFoto(p, enPesca ? 40 : 25, enPesca); if (cerca) img = foto({ nombre: cerca.q.nombre, fotos: fotosDe(cerca.q).slice(0, 2) }, cerca.q.nombre + " (" + CR.util.fmtKm(cerca.d) + ")"); }
     var nodos = [img || ilustracion({ tipo: capa ? capa.clave : p.tipo }), el("h2", { id: "hoja-titulo", texto: p.nombre || "Sin nombre" }), el("p", { clase: "tipo", texto: d.sub })];
     var deWikidata = /^https:\/\/www\.wikidata\.org\//.test(p.fuente || "");
     nodos.push(el("p", {}, [el("span", { clase: "etiqueta rev", texto: deWikidata ? "Lago o río: confirma acceso y temporada" : d.completo ? "Datos de OpenStreetMap: confírmalos antes de ir" : "Ficha incompleta: consulta antes de ir" })]));
