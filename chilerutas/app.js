@@ -1,0 +1,489 @@
+/* Chile Rutas — núcleo y mapa (parte 1/5).
+   Sin cuentas, sin datos personales, sin servidor: la ubicación se usa solo en el dispositivo.
+   Partes siguientes: se registran con window.CR.modulos.push({nombre, iniciar(CR)}) o CR.registrar(m).
+   - Acceso (parte 2) define CR.acceso = {desbloqueada(slug) -> bool, pedirCodigo()}.
+   - Vistas: CR.registrarVista(nombre, render(contenedor)) reemplaza el contenido de esa vista. */
+(function () {
+  "use strict";
+
+  var CR = window.CR = window.CR || {};
+  CR.modulos = CR.modulos || [];
+  CR.version = "1.0.0";
+  CR.regiones = [];          // índice de cr_regiones.json
+  CR.indice = null;
+  CR.datos = {};             // slug -> datos de la región cargada
+  CR.regionActual = null;
+  CR.capas = {};             // clave -> L.markerClusterGroup
+  CR.marcadores = {};        // id de punto -> marcador
+
+  var CAPAS = [
+    { clave: "destinos", nombre: "Atractivos", icono: "★", color: "--c-destinos" },
+    { clave: "pesca", nombre: "Pesca", icono: "🎣", color: "--c-pesca" },
+    { clave: "camping", nombre: "Camping", icono: "⛺", color: "--c-camping" },
+    { clave: "bencineras", nombre: "Bencineras", icono: "⛽", color: "--c-bencineras" },
+    { clave: "servicios", nombre: "Servicios", icono: "🛍️", color: "--c-servicios" }
+  ];
+  CR.CAPAS = CAPAS;
+
+  var TIPOS = {
+    fuel: "Bencinera", camp_site: "Camping", caravan_site: "Camping para casas rodantes", fishing: "Pesca",
+    outdoor: "Tienda outdoor", sports: "Tienda deportiva", hotel: "Hotel", hostel: "Hostal", guest_house: "Hospedaje",
+    motel: "Motel", chalet: "Cabaña", alpine_hut: "Refugio", apartment: "Departamento", restaurant: "Restaurante",
+    cafe: "Café", supermarket: "Supermercado", convenience: "Almacén", hardware: "Ferretería", bicycle: "Bicicletas",
+    car_repair: "Taller mecánico", tyres: "Vulcanización", information: "Información turística"
+  };
+
+  // ---------- utilidades ----------
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, hijos) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (attrs[k] == null) return;
+      if (k === "texto") n.textContent = attrs[k];
+      else if (k === "clase") n.className = attrs[k];
+      else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    });
+    (hijos || []).forEach(function (h) { if (h) n.appendChild(typeof h === "string" ? document.createTextNode(h) : h); });
+    return n;
+  }
+  function https(u) { return typeof u === "string" && /^https:\/\//i.test(u) ? u : null; }
+  function sinDato(v) { return v == null || v === "" || v === "sin dato"; }
+  function num(n) { return Number(n || 0).toLocaleString("es-CL"); }
+  function color(capa) { return getComputedStyle(document.documentElement).getPropertyValue(capa.color).trim() || "#888"; }
+  function capaDe(clave) { return CAPAS.filter(function (c) { return c.clave === clave; })[0]; }
+  function etiquetaTipo(t) {
+    if (!t) return "";
+    if (TIPOS[t]) return TIPOS[t];
+    t = String(t).replace(/_/g, " ");
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  function distanciaKm(a, b, c, d) {
+    var R = 6371, r = Math.PI / 180, dl = (c - a) * r, dn = (d - b) * r;
+    var x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dn / 2) * Math.sin(dn / 2);
+    return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+  function fmtKm(k) { return k < 1 ? Math.round(k * 1000) + " m" : (k < 10 ? k.toFixed(1).replace(".", ",") : Math.round(k)) + " km"; }
+  CR.util = { el: el, https: https, distanciaKm: distanciaKm, fmtKm: fmtKm, etiquetaTipo: etiquetaTipo };
+
+  function cargarJSON(ruta) {
+    return fetch(ruta, { cache: "no-cache" }).then(function (r) {
+      if (!r.ok) throw new Error(ruta + ": " + r.status);
+      return r.json();
+    });
+  }
+
+  // ---------- acceso ----------
+  CR.region = function (slug) { return CR.regiones.filter(function (r) { return r.slug === slug; })[0]; };
+  CR.desbloqueada = function (slug) {
+    var r = CR.region(slug);
+    if (!r) return false;
+    if (r.gratis) return true;
+    try { return !!(CR.acceso && CR.acceso.desbloqueada && CR.acceso.desbloqueada(slug)); } catch (e) { return false; }
+  };
+
+  // ---------- hoja inferior ----------
+  var ultimoFoco = null;
+  CR.abrirHoja = function (nodos) {
+    var c = $("hoja-contenido");
+    c.textContent = "";
+    nodos.forEach(function (n) { c.appendChild(n); });
+    ultimoFoco = document.activeElement;
+    $("velo").hidden = false;
+    $("hoja").hidden = false;
+    $("hoja-cerrar").focus();
+  };
+  CR.cerrarHoja = function () {
+    $("velo").hidden = true;
+    $("hoja").hidden = true;
+    if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus();
+  };
+
+  CR.avisoPase = function () {
+    if (CR.acceso && typeof CR.acceso.pedirCodigo === "function") return CR.acceso.pedirCodigo();
+    CR.abrirHoja([
+      el("h2", { id: "hoja-titulo", texto: "Pase Chile Rutas" }),
+      el("p", { texto: "Desbloquea las 16 regiones, Mi ruta, fichas con audio, uso sin conexión y descuentos en comercios de la red." }),
+      el("p", {}, [el("b", { texto: "$2.990 al año" }), " para los primeros 500 socios fundadores. Después, $7.990 al año."]),
+      el("p", { clase: "nota", texto: "La venta del Pase abre muy pronto. Mientras tanto, Los Ríos es gratis y completo." }),
+      el("div", { clase: "acciones" }, [
+        el("a", { clase: "boton primario", href: "https://www.instagram.com/chilerutas.cl/", target: "_blank", rel: "noopener", texto: "Avísame en @chilerutas.cl" }),
+        el("button", { clase: "boton secundario", type: "button", texto: "Seguir en Los Ríos", onclick: function () { CR.cerrarHoja(); CR.cargarRegion(CR.indice.region_gratis); location.hash = "#mapa"; } })
+      ])
+    ]);
+  };
+
+  CR.vistaPrevia = function (r) {
+    var cont = r.conteos || {};
+    var filas = [["destinos", "atractivos"], ["camping", "campings"], ["bencineras", "bencineras"], ["pesca", "lugares de pesca"], ["servicios", "servicios"]];
+    CR.abrirHoja([
+      el("h2", { id: "hoja-titulo", texto: "🔒 " + r.nombre }),
+      el("p", { texto: "Esto te espera en " + r.nombre + ":" }),
+      el("div", { clase: "conteos" }, filas.map(function (f) {
+        return el("div", {}, [el("b", { texto: num(cont[f[0]]) }), el("span", { texto: f[1] })]);
+      })),
+      (r.vista_previa && r.vista_previa.length) ? el("ul", { clase: "vista-previa" }, r.vista_previa.map(function (n) { return el("li", { texto: n }); })) : null,
+      el("div", { clase: "acciones" }, [
+        el("button", { clase: "boton primario", type: "button", texto: "Desbloquear Chile completo", onclick: CR.avisoPase }),
+        el("button", { clase: "boton secundario", type: "button", texto: "Ver Los Ríos gratis", onclick: function () { CR.cerrarHoja(); CR.cargarRegion(CR.indice.region_gratis); location.hash = "#mapa"; } })
+      ])
+    ].filter(Boolean));
+  };
+
+  CR.elegirRegion = function () {
+    CR.abrirHoja([
+      el("h2", { id: "hoja-titulo", texto: "Elige una región" }),
+      listaRegiones(function (r) { CR.cerrarHoja(); abrirRegion(r); })
+    ]);
+  };
+
+  function abrirRegion(r) {
+    if (CR.desbloqueada(r.slug)) { CR.cargarRegion(r.slug); location.hash = "#mapa"; }
+    else CR.vistaPrevia(r);
+  }
+
+  function listaRegiones(alElegir) {
+    var ul = el("ul", { clase: "lista-regiones" });
+    // Primero las abiertas (la gratis arriba), luego el resto de norte a sur.
+    CR.regiones.slice().sort(function (a, b) {
+      return (b.gratis ? 2 : CR.desbloqueada(b.slug) ? 1 : 0) - (a.gratis ? 2 : CR.desbloqueada(a.slug) ? 1 : 0);
+    }).forEach(function (r) {
+      var abierta = CR.desbloqueada(r.slug), c = r.conteos || {};
+      ul.appendChild(el("li", {}, [el("button", { type: "button", onclick: function () { alElegir(r); } }, [
+        el("span", {}, [
+          el("span", { clase: "nombre", texto: r.nombre }),
+          el("span", { clase: "detalle", texto: num(c.destinos) + " atractivos · " + num(c.camping) + " campings · " + num(c.bencineras) + " bencineras" })
+        ]),
+        el("span", { clase: "etiqueta " + (r.gratis ? "gratis" : abierta ? "ok" : "bloq"), texto: r.gratis ? "Gratis" : abierta ? "Abierta" : "🔒 Pase" })
+      ])]));
+    });
+    return ul;
+  }
+  CR.pintarRegiones = function () {
+    var ul = $("lista-regiones"), nueva = listaRegiones(abrirRegion);
+    ul.replaceWith(nueva);
+    nueva.id = "lista-regiones";
+  };
+
+  // ---------- mapa ----------
+  var mapa = null, capasVisibles = {};
+  CAPAS.forEach(function (c) { capasVisibles[c.clave] = c.clave !== "servicios"; });
+
+  function iconoPunto(capa) {
+    return L.divIcon({
+      className: "", iconSize: capa.clave === "destinos" ? [36, 36] : [30, 30],
+      iconAnchor: capa.clave === "destinos" ? [18, 36] : [15, 30], popupAnchor: [0, -30],
+      html: '<div class="pin' + (capa.clave === "destinos" ? " destino" : "") + '" style="--color:' + color(capa) + '"><span>' + capa.icono + "</span></div>"
+    });
+  }
+
+  function crearMapa() {
+    if (mapa) return mapa;
+    mapa = CR.mapa = L.map("mapa", { zoomControl: true, attributionControl: true, zoomSnap: 0.5 }).setView([-39.8, -72.6], 8);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, crossOrigin: "anonymous",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>'
+    }).addTo(mapa);
+    mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    CAPAS.forEach(function (capa) {
+      var col = color(capa);
+      var g = L.markerClusterGroup({
+        showCoverageOnHover: false, maxClusterRadius: capa.clave === "destinos" ? 30 : 55, spiderfyOnMaxZoom: true,
+        iconCreateFunction: function (cl) {
+          return L.divIcon({ className: "", iconSize: [38, 38], html: '<div class="grupo" style="--color:' + col + '">' + cl.getChildCount() + "</div>" });
+        }
+      });
+      CR.capas[capa.clave] = g;
+      if (capasVisibles[capa.clave]) g.addTo(mapa);
+    });
+    pintarBotonesCapas();
+    return mapa;
+  }
+
+  function pintarBotonesCapas() {
+    var cont = $("capas");
+    cont.textContent = "";
+    CAPAS.forEach(function (capa) {
+      var b = el("button", { clase: "capa", type: "button", "aria-pressed": String(!!capasVisibles[capa.clave]), style: "--color:" + color(capa) }, [
+        el("span", { clase: "punto" }), capa.nombre
+      ]);
+      b.addEventListener("click", function () {
+        capasVisibles[capa.clave] = !capasVisibles[capa.clave];
+        b.setAttribute("aria-pressed", String(capasVisibles[capa.clave]));
+        if (capasVisibles[capa.clave]) CR.capas[capa.clave].addTo(mapa); else mapa.removeLayer(CR.capas[capa.clave]);
+      });
+      cont.appendChild(b);
+    });
+  }
+
+  CR.mostrarCapa = function (clave) {
+    if (!mapa || capasVisibles[clave]) return;
+    capasVisibles[clave] = true;
+    CR.capas[clave].addTo(mapa);
+    pintarBotonesCapas();
+  };
+
+  // Ficha simple (la ficha completa con audio es la parte 4: CR.fichaCompleta(punto, capa) si existe).
+  CR.fichaSimple = function (p, capa) {
+    var d = el("div", { clase: "ficha" });
+    d.appendChild(el("h3", { texto: p.nombre || "Sin nombre" }));
+    var tipo = capa.clave === "destinos" ? etiquetaTipo(p.tipo) + (p.comuna && !sinDato(p.comuna) ? " · " + p.comuna : "") : etiquetaTipo(p.tipo) || capa.nombre;
+    d.appendChild(el("p", { clase: "tipo", texto: tipo }));
+    if (capa.clave === "destinos") {
+      if (!sinDato(p.resumen)) d.appendChild(el("p", { texto: p.resumen }));
+      d.appendChild(el("p", {}, [el("span", { clase: "etiqueta " + (p.verificado ? "ok" : "rev"), texto: p.verificado ? "✓ Datos verificados" : "Datos en verificación" })]));
+      if (p.coordenadas_nota && !p.coordenadas_fuente) d.appendChild(el("p", { clase: "nota", texto: "Ubicación aproximada." }));
+    }
+    var acciones = el("div", { clase: "acciones" });
+    var fuentes = (p.fuentes || []).map(https).filter(Boolean);
+    var fuente = fuentes[0] || https(p.fuente) || https(p.sitio_web);
+    if (fuente) acciones.appendChild(el("a", { clase: "boton secundario", href: fuente, target: "_blank", rel: "noopener", texto: "Fuente" }));
+    if (https(p.sitio_web) && https(p.sitio_web) !== fuente) acciones.appendChild(el("a", { clase: "boton secundario", href: https(p.sitio_web), target: "_blank", rel: "noopener", texto: "Sitio web" }));
+    acciones.appendChild(el("a", {
+      clase: "boton primario", target: "_blank", rel: "noopener", texto: "Cómo llegar",
+      href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon
+    }));
+    if (typeof CR.fichaCompleta === "function" && capa.clave === "destinos") {
+      acciones.appendChild(el("button", { clase: "boton secundario", type: "button", texto: "Ficha completa", onclick: function () { CR.fichaCompleta(p, capa); } }));
+    }
+    if (CR.ruta && typeof CR.ruta.agregar === "function") {
+      acciones.appendChild(el("button", { clase: "boton secundario", type: "button", texto: "+ Mi ruta", onclick: function () { CR.ruta.agregar(p, capa); } }));
+    }
+    if (CR.favoritos) {
+      var fav = el("button", { clase: "boton secundario", type: "button", texto: CR.favoritos.es(p) ? "★ Favorito" : "☆ Favorito", "aria-pressed": String(CR.favoritos.es(p)) });
+      fav.addEventListener("click", function () {
+        var on = CR.favoritos.alternar(p);
+        fav.textContent = on ? "★ Favorito" : "☆ Favorito"; fav.setAttribute("aria-pressed", String(on));
+      });
+      acciones.appendChild(fav);
+    }
+    d.appendChild(acciones);
+    return d;
+  };
+
+  function idPunto(slug, clave, p, i) { return p.id || (slug + ":" + clave + ":" + i); }
+
+  function agregarRegionAlMapa(slug) {
+    var d = CR.datos[slug];
+    if (!d || d._enMapa) return;
+    CAPAS.forEach(function (capa) {
+      var lista = d[capa.clave] || [], icono = iconoPunto(capa), marcas = [];
+      lista.forEach(function (p, i) {
+        if (typeof p.lat !== "number" || typeof p.lon !== "number") return;
+        if (sinDato(p.nombre) || /^\s*sin dato/i.test(String(p.nombre))) p.nombre = etiquetaTipo(p.tipo) || capa.nombre; // OSM sin nombre
+        p._id = idPunto(slug, capa.clave, p, i);
+        p._capa = capa.clave;
+        p._region = slug;
+        var m = L.marker([p.lat, p.lon], { icon: icono, title: p.nombre || capa.nombre, alt: p.nombre || capa.nombre });
+        m.bindPopup(function () { return CR.fichaSimple(p, capa); }, { maxWidth: 290 });
+        CR.marcadores[p._id] = m;
+        marcas.push(m);
+      });
+      CR.capas[capa.clave].addLayers(marcas);
+    });
+    d._enMapa = true;
+  }
+
+  CR.cargarRegion = function (slug) {
+    var r = CR.region(slug);
+    if (!r) return Promise.reject(new Error("Región desconocida: " + slug));
+    if (!CR.desbloqueada(slug)) { CR.vistaPrevia(r); return Promise.resolve(null); }
+    CR.regionActual = slug;
+    $("region-actual").textContent = r.nombre;
+    // Regiones pagadas: archivo cifrado que solo el módulo de acceso (parte 2) sabe abrir con la llave del Pase.
+    function carga() {
+      if (!r.cifrado) return cargarJSON("datos/" + r.archivo);
+      return CR.acceso && CR.acceso.cargarCifrado ? CR.acceso.cargarCifrado(r) : Promise.reject(new Error("sin módulo de acceso"));
+    }
+    var p = CR.datos[slug] ? Promise.resolve(CR.datos[slug]) : carga().then(function (d) { CR.datos[slug] = d; return d; });
+    return p.then(function (d) {
+      crearMapa();
+      agregarRegionAlMapa(slug);
+      if (r.limites && r.limites.length === 4) {
+        CR.ajustarVista = [[r.limites[0], r.limites[1]], [r.limites[2], r.limites[3]]];
+        if (estaVisible("mapa")) { mapa.fitBounds(CR.ajustarVista, { padding: [20, 20] }); CR._vistaAjustada = true; }
+        else CR._vistaAjustada = false;
+      }
+      document.dispatchEvent(new CustomEvent("cr:region", { detail: { slug: slug } }));
+      return d;
+    }).catch(function (e) {
+      aviso("No pudimos cargar " + r.nombre + ". Revisa tu conexión e inténtalo de nuevo.");
+      throw e;
+    });
+  };
+
+  CR.verEnMapa = function (p) {
+    location.hash = "#mapa";
+    setTimeout(function () {
+      CR.mostrarCapa(p._capa);
+      var m = CR.marcadores[p._id];
+      if (!m) return;
+      var g = CR.capas[p._capa];
+      g.zoomToShowLayer(m, function () { m.openPopup(); });
+    }, 120);
+  };
+
+  // ---------- cerca de mí ----------
+  function puntosCargados(clave) {
+    var out = [];
+    Object.keys(CR.datos).forEach(function (s) { (CR.datos[s][clave] || []).forEach(function (p) { if (typeof p.lat === "number") out.push(p); }); });
+    return out;
+  }
+  function regionDe(lat, lon) {
+    // Límites rectangulares: pueden solaparse; se elige la de menor área que contenga el punto.
+    var cands = CR.regiones.filter(function (r) {
+      var l = r.limites; return l && lat >= l[0] && lat <= l[2] && lon >= l[1] && lon <= l[3];
+    });
+    cands.sort(function (a, b) {
+      function area(r) { var l = r.limites; return (l[2] - l[0]) * (l[3] - l[1]); }
+      return area(a) - area(b);
+    });
+    return cands[0] || null;
+  }
+
+  function buscarCerca() {
+    var res = $("resultado-cerca");
+    res.textContent = "";
+    if (!("geolocation" in navigator)) { sinUbicacion("Este navegador no entrega ubicación."); return; }
+    res.appendChild(el("p", { clase: "nota", texto: "Buscando tu ubicación…" }));
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      mostrarCerca(pos.coords.latitude, pos.coords.longitude);
+    }, function (err) {
+      sinUbicacion(err && err.code === 1
+        ? "No diste permiso para usar tu ubicación. Puedes activarlo en los ajustes del navegador, o elegir una región y explorar el mapa."
+        : "No pudimos obtener tu ubicación. Revisa que el GPS esté activo, o elige una región.");
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+  }
+
+  function sinUbicacion(msg) {
+    var res = $("resultado-cerca");
+    res.textContent = "";
+    res.appendChild(el("div", { clase: "tarjeta aviso" }, [
+      el("p", { texto: msg }),
+      el("button", { clase: "boton primario", type: "button", texto: "Elegir región", onclick: CR.elegirRegion })
+    ]));
+  }
+
+  function mostrarCerca(lat, lon) {
+    var res = $("resultado-cerca");
+    var aqui = regionDe(lat, lon);
+    var cargas = [];
+    if (aqui && CR.desbloqueada(aqui.slug) && !CR.datos[aqui.slug]) cargas.push(CR.cargarRegion(aqui.slug));
+    if (!CR.datos[CR.indice.region_gratis]) cargas.push(CR.cargarRegion(CR.indice.region_gratis));
+    Promise.all(cargas).then(function () {
+      res.textContent = "";
+      if (aqui && !CR.desbloqueada(aqui.slug)) {
+        res.appendChild(el("div", { clase: "tarjeta aviso" }, [
+          el("p", {}, ["Estás en ", el("b", { texto: aqui.nombre }), ". Esa región se abre con el Pase Chile Rutas. Por ahora te mostramos lo más cercano de las regiones abiertas."]),
+          el("button", { clase: "boton primario", type: "button", texto: "Desbloquear Chile completo", onclick: CR.avisoPase })
+        ]));
+      }
+      var hay = false;
+      CAPAS.forEach(function (capa) {
+        var lista = puntosCargados(capa.clave).map(function (p) { return { p: p, d: distanciaKm(lat, lon, p.lat, p.lon) }; })
+          .sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
+        if (!lista.length) return;
+        hay = true;
+        var g = el("div", { clase: "grupo-cerca", style: "--color:" + color(capa) }, [el("h2", {}, [el("span", { clase: "punto" }), capa.nombre])]);
+        lista.forEach(function (x) {
+          g.appendChild(el("div", { clase: "item-cerca" }, [
+            el("span", {}, [el("span", { texto: x.p.nombre || capa.nombre }), el("span", { clase: "sub", texto: etiquetaTipo(x.p.tipo) })]),
+            el("span", { clase: "dist", texto: fmtKm(x.d) }),
+            el("button", { clase: "boton secundario", type: "button", texto: "Ver", "aria-label": "Ver " + (x.p.nombre || capa.nombre) + " en el mapa", onclick: function () { CR.verEnMapa(x.p); } })
+          ]));
+        });
+        res.appendChild(g);
+      });
+      if (!hay) res.appendChild(el("p", { clase: "nota", texto: "No encontramos puntos cargados cerca." }));
+      res.appendChild(el("p", { clase: "nota", texto: "Distancias en línea recta. Tu ubicación no se guardó." }));
+    }).catch(function () { sinUbicacion("No pudimos cargar los datos. Revisa tu conexión."); });
+  }
+
+  // ---------- navegación ----------
+  var VISTAS = ["inicio", "mapa", "cerca", "ruta", "descuentos"];
+  var renderVistas = {};
+  CR.registrarVista = function (nombre, render) {
+    renderVistas[nombre] = render;
+    if (estaVisible(nombre)) ejecutarVista(nombre);
+  };
+  function ejecutarVista(nombre) {
+    var cont = nombre === "ruta" ? $("contenido-ruta") : $("vista-" + nombre);
+    try { renderVistas[nombre](cont, CR); } catch (e) { console.error(e); }
+  }
+  function estaVisible(nombre) { var v = $("vista-" + nombre); return v && !v.hidden; }
+
+  function mostrarVista() {
+    var nombre = (location.hash || "#inicio").slice(1);
+    if (VISTAS.indexOf(nombre) < 0) nombre = "inicio";
+    VISTAS.forEach(function (v) { $("vista-" + v).hidden = v !== nombre; });
+    document.querySelectorAll(".tabs a").forEach(function (a) {
+      if (a.getAttribute("data-tab") === nombre) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    if (nombre === "mapa") {
+      var listo = CR.regionActual ? Promise.resolve() : CR.cargarRegion(CR.indice ? CR.indice.region_gratis : "los-rios");
+      listo.then(function () {
+        crearMapa();
+        setTimeout(function () {
+          mapa.invalidateSize();
+          if (CR.ajustarVista && !CR._vistaAjustada) { mapa.fitBounds(CR.ajustarVista, { padding: [20, 20] }); CR._vistaAjustada = true; }
+        }, 30);
+      });
+    }
+    if (renderVistas[nombre]) ejecutarVista(nombre);
+    if (nombre !== "mapa") window.scrollTo(0, 0);
+    document.dispatchEvent(new CustomEvent("cr:vista", { detail: { vista: nombre } }));
+  }
+
+  function aviso(msg) {
+    CR.abrirHoja([el("h2", { id: "hoja-titulo", texto: "Aviso" }), el("p", { texto: msg })]);
+  }
+  CR.aviso = aviso;
+
+  // ---------- módulos ----------
+  var listo = false;
+  function iniciarModulo(m) {
+    if (!m || m._iniciado) return;
+    m._iniciado = true;
+    try { if (typeof m.iniciar === "function") m.iniciar(CR); } catch (e) { console.error("Módulo " + (m.nombre || "?"), e); }
+  }
+  CR.registrar = function (m) { CR.modulos.push(m); if (listo) iniciarModulo(m); };
+
+  // ---------- arranque ----------
+  function iniciar() {
+    // Siempre por referencia tardía: los módulos pueden envolver CR.cerrarHoja (p. ej., para detener el audio).
+    $("hoja-cerrar").addEventListener("click", function () { CR.cerrarHoja(); });
+    $("velo").addEventListener("click", function () { CR.cerrarHoja(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("hoja").hidden) CR.cerrarHoja(); });
+    $("btn-region").addEventListener("click", function () { CR.elegirRegion(); });
+    $("btn-ubicar").addEventListener("click", buscarCerca);
+    document.querySelectorAll('[data-accion="desbloquear"]').forEach(function (b) { b.addEventListener("click", function () { CR.avisoPase(); }); });
+    window.addEventListener("hashchange", mostrarVista);
+
+    cargarJSON("datos/cr_regiones.json").then(function (idx) {
+      CR.indice = idx;
+      CR.regiones = idx.regiones || [];
+      $("atribucion-inicio").textContent = "Datos: " + (idx.atribucion || "© colaboradores de OpenStreetMap") + ". Actualizados el " + (idx.fecha || "") + ".";
+      listo = true;
+      CR.modulos.forEach(iniciarModulo);
+      CR.pintarRegiones();
+      var gratis = CR.region(idx.region_gratis);
+      if (gratis) $("region-actual").textContent = gratis.nombre;
+      mostrarVista();
+      document.dispatchEvent(new CustomEvent("cr:listo"));
+    }).catch(function (e) {
+      console.error(e);
+      $("lista-regiones").textContent = "";
+      $("lista-regiones").appendChild(el("li", { clase: "nota", texto: "No pudimos cargar los datos. Revisa tu conexión y recarga la página." }));
+    });
+
+    // Parte 5: el service worker se registra solo si sw.js existe.
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      fetch("sw.js", { method: "HEAD", cache: "no-store" }).then(function (r) {
+        if (r.ok) navigator.serviceWorker.register("sw.js").catch(function () {});
+      }).catch(function () {});
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();

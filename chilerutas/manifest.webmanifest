@@ -1,0 +1,18 @@
+{
+  "name": "Chile Rutas",
+  "short_name": "Chile Rutas",
+  "description": "Atractivos, pesca, camping, bencineras y servicios de Chile en un mapa. Los Ríos gratis.",
+  "lang": "es-CL",
+  "start_url": "./#inicio",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F2EC",
+  "theme_color": "#1E5B43",
+  "categories": ["travel", "navigation"],
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
