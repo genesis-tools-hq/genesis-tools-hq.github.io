@@ -107,6 +107,33 @@
 
   function tienePase() { return !!leer(CLAVE_K); }
 
+  // Enlace personal de activación: …/#pase=XXXX-XXXX-XXXX. El código viaja en el fragmento (el navegador no lo envía al
+  // servidor) y se borra de la barra de direcciones apenas se lee, antes de que la app use el # para navegar.
+  var codigoEnlace = null;
+  (function () {
+    var m = /^#pase=([A-Za-z0-9-]{12,24})$/.exec(location.hash || "");
+    if (!m) return;
+    codigoEnlace = m[1];
+    try { history.replaceState(null, "", location.pathname + location.search + "#inicio"); } catch (e) { location.hash = "#inicio"; }
+  })();
+  // La tarjeta del Pase en el inicio cambia cuando el Pase está activo en el teléfono.
+  function estadoPortada() {
+    var activo = tienePase();
+    document.body.classList.toggle("con-pase", activo);
+    document.querySelectorAll('[data-accion="desbloquear"]').forEach(function (b) { b.textContent = activo ? "Ver mi Pase" : "Desbloquear Chile completo"; });
+  }
+  function activarDesdeEnlace() {
+    if (!codigoEnlace) return;
+    var c = codigoEnlace; codigoEnlace = null;
+    if (tienePase()) { CR.aviso && CR.aviso("Tu Pase ya estaba activo en este teléfono. Todas las regiones están abiertas."); return; }
+    CR.verificarCodigo(c).then(function (ok) {
+      if (!ok) { CR.aviso && CR.aviso("El enlace de activación no es válido."); return; }
+      CR.pintarRegiones && CR.pintarRegiones();
+      document.dispatchEvent(new CustomEvent("cr:pase", { detail: { activo: true } }));
+      CR.aviso && CR.aviso("¡Listo! Pase activo en este teléfono: las 16 regiones están abiertas.");
+    }).catch(function () { CR.aviso && CR.aviso("No pudimos activar el Pase desde el enlace. Ingresa el código a mano."); });
+  }
+
   // ---------- hoja del Pase ----------
   function pedirCodigo() {
     var el = CR.util.el;
@@ -275,6 +302,9 @@
       if (b) { b.hidden = false; b.addEventListener("click", abrirBuscador); }
       // Si la llave guardada ya no sirve (se renovaron los datos), se limpia sin molestar.
       if (tienePase()) obtenerK().catch(function () { CR.pintarRegiones && CR.pintarRegiones(); });
+      activarDesdeEnlace();
+      estadoPortada();
+      document.addEventListener("cr:pase", estadoPortada);
     }
   });
 })();

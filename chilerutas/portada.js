@@ -251,7 +251,7 @@
       var img = el("img", { src: f.url, alt: "", loading: "lazy", decoding: "async" });
       img.onerror = function () { img.remove(); b.className += " sin-foto t-" + k; };
       b.appendChild(img);
-    } else b.appendChild(el("span", { clase: "emoji", "aria-hidden": "true", texto: capa.icono }));
+    } else b.appendChild(el("span", { clase: "emoji", "aria-hidden": "true" }, [CR.iconoNodo ? CR.iconoNodo(capa.clave, 40) : capa.icono]));
     b.appendChild(el("span", { clase: "pie" }, [
       el("span", { clase: "nombre", texto: p.nombre || "Lugar" }),
       el("span", { clase: "sub", texto: [CR.util.etiquetaTipo(p.tipo), lugarCorto(p)].filter(Boolean).join(" · ") })
@@ -325,7 +325,7 @@
     caja.appendChild(el("div", { clase: "llegar-modos" }, modos.map(function (m) {
       return el("a", { clase: "modo", href: base + m[2], target: "_blank", rel: "noopener" }, [icono(m[0]), el("span", { texto: m[1] })]);
     })));
-    if (CR.viajeHasta && e && e.d >= 1.5) caja.appendChild(el("button", { clase: "boton secundario ancho costo-viaje", type: "button", texto: "💰 ¿Cuánto cuesta llegar? Calcula combustible y peajes",
+    if (CR.viajeHasta && e && e.d >= 1.5) caja.appendChild(el("button", { clase: "boton secundario ancho costo-viaje", type: "button", texto: "¿Cuánto cuesta llegar? Calcula combustible y peajes",
       onclick: function () { CR.viajeHasta(p); } }));
     caja.appendChild(el("p", { clase: "nota", texto: "Distancia y tiempo estimados. Rutas exactas y horarios de buses en Google Maps." }));
     return caja;
@@ -422,7 +422,7 @@
       if (!fila.whatsapp && fotos < 1) return;
       hay++;
       cont.appendChild(el("div", { clase: "fila-portada" }, [
-        el("h3", {}, [el("span", { "aria-hidden": "true", texto: fila.ico + " " }), fila.titulo, el("span", { clase: "cuenta", texto: " " + lista.length })]),
+        el("h3", {}, [el("span", { clase: "ico-fila", "aria-hidden": "true" }, [CR.iconoNodo ? CR.iconoNodo(fila.ico, 18) : fila.ico]), fila.titulo, el("span", { clase: "cuenta", texto: " " + lista.length })]),
         el("div", { clase: "carrusel-portada" }, lista.slice(0, 14).map(function (p) { return tarjeta(p, capa); }))
       ]));
     });
@@ -457,7 +457,7 @@
     if (!mapa || document.getElementById("filtros-mapa")) return;
     var el = CR.util.el;
     var caja = el("div", { clase: "filtros-mapa", id: "filtros-mapa", role: "group", "aria-label": "Filtros" });
-    [["wa", "💬 Con WhatsApp"], ["foto", "📷 Con foto"]].forEach(function (f) {
+    [["wa", "Con WhatsApp"], ["foto", "Con foto"]].forEach(function (f) {
       var b = el("button", { clase: "filtro", type: "button", "aria-pressed": "false", texto: f[1] });
       b.addEventListener("click", function () {
         filtros[f[0]] = !filtros[f[0]];

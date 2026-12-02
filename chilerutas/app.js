@@ -170,7 +170,7 @@
           el("span", { clase: "detalle", texto: [[c.destinos, " atractivos"], [c.alojamiento, " alojamientos"], [c.comida, " restoranes"], [c.camping, " campings"], [c.pesca, " de pesca"]]
             .filter(function (x) { return x[0]; }).map(function (x) { return num(x[0]) + x[1]; }).join(" · ") })
         ]),
-        el("span", { clase: "etiqueta " + (r.gratis ? "gratis" : abierta ? "ok" : "bloq"), texto: r.gratis ? "Gratis" : abierta ? "Abierta" : "🔒 Pase" })
+        el("span", { clase: "etiqueta " + (r.gratis ? "gratis" : abierta ? "ok" : "bloq"), texto: r.gratis ? "Gratis" : abierta ? "Abierta" : "Con Pase" })
       ])]));
     });
     return ul;
@@ -190,7 +190,7 @@
     return L.divIcon({
       className: "", iconSize: capa.clave === "destinos" ? [36, 36] : [30, 30],
       iconAnchor: capa.clave === "destinos" ? [18, 36] : [15, 30], popupAnchor: [0, -30],
-      html: '<div class="pin' + (capa.clave === "destinos" ? " destino" : "") + '" style="--color:' + color(capa) + '"><span>' + capa.icono + "</span></div>"
+      html: '<div class="pin' + (capa.clave === "destinos" ? " destino" : "") + '" style="--color:' + color(capa) + '"><span>' + (CR.iconoHTML ? CR.iconoHTML(capa.clave, capa.clave === "destinos" ? 18 : 15) : capa.icono) + "</span></div>"
     });
   }
 
@@ -231,7 +231,7 @@
       options: { position: "bottomleft" },
       onAdd: function (m) {
         var a = L.DomUtil.create("a", "boton-satelite");
-        a.textContent = "🛰️ Satélite"; a.target = "_blank"; a.rel = "noopener"; a.href = "#";
+        a.textContent = "Satélite"; a.target = "_blank"; a.rel = "noopener"; a.href = "#";
         a.title = "Ver esta zona en vista satélite (Google Maps)";
         L.DomEvent.disableClickPropagation(a);
         L.DomEvent.on(a, "click", function () {
@@ -317,7 +317,7 @@
     if (wa) d.appendChild(el("a", { clase: "boton whatsapp ancho", href: wa, target: "_blank", rel: "noopener", texto: "WhatsApp directo" }));
     var fuentes = (p.fuentes || []).map(https).filter(Boolean);
     var fuente = fuentes[0] || https(p.fuente) || https(p.sitio_web);
-    acciones.appendChild(el("a", { clase: "boton secundario", href: CR.util.enlaceSatelite(p), target: "_blank", rel: "noopener", texto: "🛰️ Satélite" }));
+    acciones.appendChild(el("a", { clase: "boton secundario", href: CR.util.enlaceSatelite(p), target: "_blank", rel: "noopener", texto: "Satélite" }));
     if (fuente) acciones.appendChild(el("a", { clase: "boton secundario", href: fuente, target: "_blank", rel: "noopener", texto: "Fuente" }));
     if (https(p.sitio_web) && https(p.sitio_web) !== fuente) acciones.appendChild(el("a", { clase: "boton secundario", href: https(p.sitio_web), target: "_blank", rel: "noopener", texto: "Sitio web" }));
     acciones.appendChild(el("a", {

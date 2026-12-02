@@ -112,8 +112,9 @@
     var p = x.p, det = p.detalle || {}, conv = CR.convenio(p), wa = CR.fichas && CR.fichas.enlaceWhatsApp ? CR.fichas.enlaceWhatsApp(p, det) : null;
     var f = tieneFoto(p) ? p.fotos[0] : null;
     var mini = el("span", { clase: "lista-foto" + (f ? "" : " sin-foto c-" + capa.clave) });
-    if (f) { var im = el("img", { src: f.url, alt: "", loading: "lazy", decoding: "async" }); im.onerror = function () { im.remove(); mini.className += " sin-foto c-" + capa.clave; mini.textContent = cat.ico; }; mini.appendChild(im); }
-    else mini.textContent = cat.ico;
+    function sinFoto() { mini.textContent = ""; mini.appendChild(CR.iconoNodo ? CR.iconoNodo(cat.k, 34) : document.createTextNode(cat.ico)); }
+    if (f) { var im = el("img", { src: f.url, alt: "", loading: "lazy", decoding: "async" }); im.onerror = function () { im.remove(); mini.className += " sin-foto c-" + capa.clave; sinFoto(); }; mini.appendChild(im); }
+    else sinFoto();
     var sellos = [];
     if (conv) sellos.push(selloConvenio(conv));
     if (wa) sellos.push(el("span", { clase: "sello wa", texto: "WhatsApp" }));
@@ -136,8 +137,8 @@
         ])
       ]),
       el("div", { clase: "item-acciones" }, [
-        el("button", { clase: "mini", type: "button", texto: "🗺️ Mapa", onclick: function () { CR.verEnMapa(p); } }),
-        el("a", { clase: "mini", href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon, target: "_blank", rel: "noopener", texto: "🧭 Cómo llegar" }),
+        el("button", { clase: "mini", type: "button", onclick: function () { CR.verEnMapa(p); } }, [CR.iconoNodo ? CR.iconoNodo("mapa", 15) : "", "Mapa"]),
+        el("a", { clase: "mini", href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon, target: "_blank", rel: "noopener" }, [CR.iconoNodo ? CR.iconoNodo("ruta", 15) : "", "Cómo llegar"]),
         wa ? el("a", { clase: "mini wa", href: wa, target: "_blank", rel: "noopener", texto: "WhatsApp" }) : null
       ])
     ]);
@@ -159,13 +160,13 @@
     var fila = el("div", { clase: "chips-categorias", role: "tablist" }, cats.map(function (x) {
       return el("button", { clase: "chip-cat", type: "button", role: "tab", "aria-selected": String(x.c.k === estado.cat),
         onclick: function () { estado.cat = x.c.k; estado.mostrar = 25; pintarExplorar(cont); } },
-        [el("span", { "aria-hidden": "true", texto: x.c.ico }), x.c.t, el("small", { texto: String(x.n) })]);
+        [el("span", { clase: "ico-chip", "aria-hidden": "true" }, [CR.iconoNodo ? CR.iconoNodo(x.c.k, 18) : x.c.ico]), x.c.t, el("small", { texto: String(x.n) })]);
     }));
     cont.appendChild(fila);
     var activa = fila.querySelector('[aria-selected="true"]');
     if (activa) setTimeout(function () { fila.scrollLeft = Math.max(0, activa.offsetLeft - 24); }, 0);
     var buscador = el("input", { clase: "buscar-lista", type: "search", placeholder: "Filtrar por nombre o lugar…", value: estado.texto, "aria-label": "Filtrar el listado" });
-    var cerca = el("button", { clase: "boton secundario cerca-btn" + (estado.pos ? " activo" : ""), type: "button", texto: estado.pos ? "📍 Ordenado por cercanía" : "📍 Ordenar por cercanía" });
+    var cerca = el("button", { clase: "boton secundario cerca-btn" + (estado.pos ? " activo" : ""), type: "button", texto: estado.pos ? "Ordenado por cercanía" : "Ordenar por cercanía" });
     cerca.addEventListener("click", function () {
       if (estado.pos) { estado.pos = null; pintarExplorar(cont); return; }
       if (!("geolocation" in navigator)) return;
