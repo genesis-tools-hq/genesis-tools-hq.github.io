@@ -488,6 +488,12 @@
       fetch("sw.js", { method: "HEAD", cache: "no-store" }).then(function (r) {
         if (r.ok) navigator.serviceWorker.register("sw.js").catch(function () {});
       }).catch(function () {});
+      // Versión nueva publicada: si entra en los primeros segundos de uso, se recarga una vez sola
+      // (así nadie ve la versión vieja); más tarde no se interrumpe y queda para la próxima apertura.
+      var habia = !!navigator.serviceWorker.controller, t0 = Date.now(), recargada = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (habia && !recargada && Date.now() - t0 < 20000) { recargada = true; location.reload(); }
+      });
     }
   }
 
