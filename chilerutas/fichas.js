@@ -18,6 +18,7 @@
   PALETAS.camping = ["#1E5B43", "#E39A2D", "#E4F1DE"]; PALETAS.bencina = ["#3A4A5A", "#C8453A", "#E6EAEE"];
   PALETAS.pesca = ["#1C4E6E", "#3B8FC4", "#D6EEF7"];
   PALETAS.alojamiento = ["#5A3A4E", "#B5487A", "#F4E3EA"]; PALETAS.comida = ["#4E3B12", "#C9962E", "#F6EBD2"];
+  PALETAS.glaciar = ["#2E5E7E", "#8CC7E0", "#EAF6FB"]; PALETAS.historia = ["#4A3B2A", "#A8743A", "#F1E6D6"];
   function claveTipo(t) {
     t = String(t || "").toLowerCase();
     if (/^(alojamiento|hotel|motel|guest_house|hostel|chalet|apartment|alpine_hut|wilderness_hut)$/.test(t)) return "alojamiento";
@@ -31,8 +32,10 @@
     if (/r[ií]o/.test(t)) return "rio";
     if (/playa|costa|caleta/.test(t)) return "playa";
     if (/volc/.test(t)) return "volcan";
-    if (/term/.test(t)) return "termas";
+    if (/term|geiser/.test(t)) return "termas";
     if (/mirador/.test(t)) return "mirador";
+    if (/glaciar/.test(t)) return "glaciar";
+    if (/faro|fuerte|museo/.test(t)) return "historia";
     return "parque";
   }
   function ilustracion(p) {
@@ -132,7 +135,7 @@
     var b = masCercano(p, "bencineras"), c = masCercano(p, "camping");
     var al = cercanoDistinto(p, "alojamiento", 30), co = cercanoDistinto(p, "comida", 30);
     var fuentes = (p.fuentes || []).map(CR.util.https).filter(Boolean);
-    var sub = [CR.util.etiquetaTipo(p.tipo), sinDato(p.comuna) ? null : p.comuna, reg && reg.nombre].filter(Boolean).join(" · ");
+    var sub = [CR.util.etiquetaTipo(p.tipo), sinDato(p.comuna) ? (lugarTexto(p) || null) : p.comuna, reg && reg.nombre].filter(Boolean).join(" · ");
     var hablado = [p.nombre + ".", sub + ".", sinDato(p.resumen) ? "" : texto(p.resumen)];
     filas.forEach(function (f) { hablado.push(f.titulo + ": " + f.valor); });
     if (b) hablado.push("Bencinera más cercana: " + (b.q.nombre || "sin nombre") + ", a " + kmHablados(b.d) + " en línea recta.");
@@ -180,8 +183,12 @@
   function fichaCompleta(p, capa) {
     var el = CR.util.el, d = datosFicha(p);
     var nodos = [foto(p) || ilustracion(p), el("h2", { id: "hoja-titulo", texto: p.nombre || "Sin nombre" }), el("p", { clase: "tipo", texto: d.sub })];
-    nodos.push(el("p", {}, [el("span", { clase: "etiqueta " + (p.verificado ? "ok" : "rev"), texto: p.verificado ? "✓ Datos verificados" : "Datos en verificación: confírmalos antes de ir" })]));
+    var deWD = /^wd-/.test(p.id || ""), deOSM = /^osm-/.test(p.id || "");
+    nodos.push(el("p", {}, [el("span", { clase: "etiqueta " + (p.verificado ? "ok" : "rev"), texto: p.verificado ? "✓ Datos verificados"
+      : deWD ? "Datos de Wikidata y Wikipedia: confirma acceso y horarios antes de ir"
+      : deOSM ? "Datos de OpenStreetMap: confirma acceso, horarios y precios antes de ir" : "Datos en verificación: confírmalos antes de ir" })]));
     if (p.coordenadas_nota && !p.coordenadas_fuente) nodos.push(el("p", { clase: "nota", texto: "Ubicación aproximada: no la uses para navegar sin confirmar." }));
+    if (p.ubicacion_nota) nodos.push(el("p", { clase: "nota", texto: p.ubicacion_nota }));
 
     controles = null;
     if (hayVoz()) {
@@ -200,6 +207,11 @@
     }
 
     if (!sinDato(p.resumen)) nodos.push(el("p", { clase: "resumen", texto: texto(p.resumen) }));
+    var rf = p.resumen_fuente;
+    if (rf && CR.util.https(rf.url) && !sinDato(p.resumen)) {
+      nodos.push(el("p", { clase: "nota" }, ["Texto: ", el("a", { href: rf.url, target: "_blank", rel: "noopener", texto: rf.texto || "Wikipedia" }), " · " + (rf.licencia || "CC BY-SA 4.0") + " · ",
+        el("a", { href: rf.url, target: "_blank", rel: "noopener", texto: "📖 leer el artículo completo" })]));
+    }
     var dl = el("dl", { clase: "datos-ficha" });
     d.filas.forEach(function (f) {
       dl.appendChild(el("dt", { texto: f.titulo }));
@@ -212,6 +224,7 @@
     if (d.alojamiento) { dl.appendChild(el("dt", { texto: "🛏️ Dónde dormir cerca" })); dl.appendChild(el("dd", { texto: (d.alojamiento.q.nombre || "Alojamiento") + " · " + CR.util.fmtKm(d.alojamiento.d) })); }
     if (d.comida) { dl.appendChild(el("dt", { texto: "🍽️ Dónde comer cerca" })); dl.appendChild(el("dd", { texto: (d.comida.q.nombre || "Restorán") + " · " + CR.util.fmtKm(d.comida.d) })); }
     nodos.push(dl);
+    if (CR.hoy && typeof p.lat === "number" && !/museo/.test(String(p.tipo))) { try { nodos.push(CR.hoy.bloque(p, d.pesca)); } catch (e) { console.error(e); } }
     if (d.pesca) nodos.push(bloquePesca(p));
 
     var fav = el("button", { clase: "boton secundario", type: "button", texto: CR.favoritos && CR.favoritos.es(p) ? "★ Favorito" : "☆ Favorito" });
@@ -401,6 +414,8 @@
     return t;
   }
 
+  // «Hoy en el lugar» solo donde sirve: aire libre (no en bencineras, restoranes ni tiendas).
+  function clavePuntoAire(capa) { return !capa || /^(pesca|camping|alojamiento)$/.test(capa.clave); }
   function fichaPunto(p, capa) {
     var el = CR.util.el, d = datosPunto(p, capa), det = d.det;
     var img = foto(p), cerca = null;
@@ -436,6 +451,7 @@
     d.filas.forEach(function (f) { dl.appendChild(el("dt", { texto: f[0] })); dl.appendChild(el("dd", { texto: f[1] })); });
     nodos.push(dl);
     if (CR.util.https(det.fuente_regla)) nodos.push(el("p", { clase: "nota" }, ["Fuente oficial: ", el("a", { href: det.fuente_regla, target: "_blank", rel: "noopener", texto: det.documento || "ver documento" }), det.ubicacion_nota ? ". " + det.ubicacion_nota : ""]));
+    if (CR.hoy && typeof p.lat === "number" && clavePuntoAire(capa)) { try { nodos.push(CR.hoy.bloque(p, d.esPesca)); } catch (e) { console.error(e); } }
     if (d.esPesca) nodos.push(bloquePesca(p));
 
     var contacto = [];

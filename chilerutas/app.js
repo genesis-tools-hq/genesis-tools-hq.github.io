@@ -33,7 +33,10 @@
     motel: "Motel", chalet: "Cabañas", alpine_hut: "Refugio", wilderness_hut: "Refugio", apartment: "Departamento", restaurant: "Restaurante",
     lago: "Lago", rio: "Río", laguna: "Laguna", embalse: "Embalse", slipway: "Rampa para botes", aguas: "Aguas con pesca autorizada", fishing_shop: "Tienda de pesca", hunting: "Caza y pesca",
     cafe: "Café", supermarket: "Supermercado", convenience: "Almacén", hardware: "Ferretería", bicycle: "Bicicletas",
-    car_repair: "Taller mecánico", tyres: "Vulcanización", information: "Información turística"
+    car_repair: "Taller mecánico", tyres: "Vulcanización", information: "Información turística",
+    cascada: "Cascada", volcan: "Volcán", termas: "Termas", playa: "Playa", parque_nacional: "Parque nacional",
+    reserva: "Reserva natural", monumento_natural: "Monumento natural", glaciar: "Glaciar", geiser: "Géiser",
+    mirador: "Mirador", faro: "Faro", fuerte: "Fuerte histórico", museo: "Museo", salar: "Salar"
   };
 
   // ---------- utilidades ----------
@@ -332,6 +335,7 @@
     d._enMapa = true;
   }
 
+  var cargando = {};
   CR.cargarRegion = function (slug) {
     var r = CR.region(slug);
     if (!r) return Promise.reject(new Error("Región desconocida: " + slug));
@@ -343,7 +347,10 @@
       if (!r.cifrado) return cargarJSON("datos/" + r.archivo);
       return CR.acceso && CR.acceso.cargarCifrado ? CR.acceso.cargarCifrado(r) : Promise.reject(new Error("sin módulo de acceso"));
     }
-    var p = CR.datos[slug] ? Promise.resolve(CR.datos[slug]) : carga().then(function (d) { CR.datos[slug] = d; return d; });
+    // Una sola descarga por región aunque la pidan dos módulos a la vez (portada y mapa).
+    var p = CR.datos[slug] ? Promise.resolve(CR.datos[slug]) : (cargando[slug] = cargando[slug] || carga().then(function (d) {
+      if (!CR.datos[slug]) CR.datos[slug] = d; delete cargando[slug]; return CR.datos[slug];
+    }, function (e) { delete cargando[slug]; throw e; }));
     return p.then(function (d) {
       crearMapa();
       agregarRegionAlMapa(slug);
