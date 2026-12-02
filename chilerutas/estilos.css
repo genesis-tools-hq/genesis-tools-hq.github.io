@@ -215,6 +215,7 @@ main { padding-top: calc(var(--barra) + env(safe-area-inset-top)); padding-botto
 .hoja .cerrar {
   position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%;
   border: 0; background: var(--superficie2); color: var(--tinta); font-size: 1rem; cursor: pointer;
+  z-index: 5; box-shadow: 0 1px 4px rgba(0,0,0,.25);
 }
 .hoja h2 { padding-right: 44px; font-size: 1.3rem; }
 .conteos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 12px 0; }
@@ -279,8 +280,16 @@ main { padding-top: calc(var(--barra) + env(safe-area-inset-top)); padding-botto
 .ilustracion, .foto-ficha { margin: -4px 0 12px; border-radius: 14px; overflow: hidden; }
 .ilustracion svg { display: block; width: 100%; height: auto; }
 .foto-ficha { margin-left: 0; margin-right: 0; }
-.foto-ficha img { display: block; width: 100%; max-height: 220px; object-fit: cover; }
-.foto-ficha figcaption { font-size: .75rem; color: var(--tinta2); padding: 4px 2px; }
+.foto-popup { display: block; width: 100%; height: 120px; object-fit: cover; border-radius: 10px; margin: 0 0 2px; }
+.credito-foto { font-size: .68rem; color: var(--tinta2); margin: 0 0 6px; line-height: 1.25; }
+.foto-ficha { position: relative; }
+.foto-ficha .carrusel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 14px; background: var(--borde, #ddd); }
+.foto-ficha .carrusel::-webkit-scrollbar { display: none; }
+.foto-ficha img { flex: 0 0 100%; display: block; width: 100%; height: 230px; object-fit: cover; scroll-snap-align: center; }
+.foto-ficha .puntos-carrusel { position: absolute; left: 0; right: 0; top: 206px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.foto-ficha .puntos-carrusel span { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 2px rgba(0,0,0,.5); }
+.foto-ficha .puntos-carrusel span.activo { background: #fff; }
+.foto-ficha figcaption { font-size: .72rem; color: var(--tinta2); padding: 4px 2px; line-height: 1.3; }
 .hoja .tipo { color: var(--tinta2); margin: 0 0 8px; }
 .barra-audio { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
 .resumen { font-size: 1.02rem; }

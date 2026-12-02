@@ -226,6 +226,13 @@
   // Ficha simple (la ficha completa con audio es la parte 4: CR.fichaCompleta(punto, capa) si existe).
   CR.fichaSimple = function (p, capa) {
     var d = el("div", { clase: "ficha" });
+    var f0 = Array.isArray(p.fotos) ? p.fotos[0] : null;
+    if (f0 && /^datos\/fotos\/[a-z0-9-]+\.jpg$/.test(f0.url) && f0.autor && f0.licencia) {
+      var mini = el("img", { clase: "foto-popup", src: f0.url, alt: p.nombre || "Foto", loading: "lazy" });
+      mini.onerror = function () { mini.remove(); credito.remove(); };
+      var credito = el("p", { clase: "credito-foto", texto: "Foto: " + f0.autor + " · " + f0.licencia + " · Wikimedia Commons" });
+      d.appendChild(mini); d.appendChild(credito);
+    }
     d.appendChild(el("h3", { texto: p.nombre || "Sin nombre" }));
     var tipo = capa.clave === "destinos" ? etiquetaTipo(p.tipo) + (p.comuna && !sinDato(p.comuna) ? " · " + p.comuna : "") : etiquetaTipo(p.tipo) || capa.nombre;
     d.appendChild(el("p", { clase: "tipo", texto: tipo }));
@@ -243,7 +250,7 @@
       clase: "boton primario", target: "_blank", rel: "noopener", texto: "Cómo llegar",
       href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon
     }));
-    if (typeof CR.fichaCompleta === "function" && capa.clave === "destinos") {
+    if (typeof CR.fichaCompleta === "function" && (capa.clave === "destinos" || f0)) {
       acciones.appendChild(el("button", { clase: "boton secundario", type: "button", texto: "Ficha completa", onclick: function () { CR.fichaCompleta(p, capa); } }));
     }
     if (CR.ruta && typeof CR.ruta.agregar === "function") {
@@ -275,7 +282,7 @@
         p._capa = capa.clave;
         p._region = slug;
         var m = L.marker([p.lat, p.lon], { icon: icono, title: p.nombre || capa.nombre, alt: p.nombre || capa.nombre });
-        m.bindPopup(function () { return CR.fichaSimple(p, capa); }, { maxWidth: 290 });
+        m.bindPopup(function () { return CR.fichaSimple(p, capa); }, { maxWidth: 290, autoPanPaddingTopLeft: [12, 70], autoPanPaddingBottomRight: [12, 24] });
         CR.marcadores[p._id] = m;
         marcas.push(m);
       });

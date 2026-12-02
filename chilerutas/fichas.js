@@ -39,15 +39,49 @@
     var d = document.createElement("div"); d.className = "ilustracion"; d.innerHTML = svg; // SVG fijo: no incluye datos externos
     return d;
   }
+  // Fotos reales: solo Wikimedia Commons con licencia libre, autor y enlace (las sirve la propia app: datos/fotos/).
+  function urlFoto(u) {
+    if (typeof u !== "string") return null;
+    if (/^datos\/fotos\/[a-z0-9-]+\.jpg$/.test(u)) return u;
+    return CR.util.https(u);
+  }
+  function fotosDe(p) {
+    var lista = Array.isArray(p.fotos) ? p.fotos : (p.foto && typeof p.foto === "object" ? [p.foto] : []);
+    return lista.filter(function (f) { return f && urlFoto(f.url) && f.autor && f.licencia; }).slice(0, 4);
+  }
   function foto(p) {
-    var f = p.foto;
-    if (!f || typeof f !== "object" || !CR.util.https(f.url) || !f.autor || !f.licencia) return null;
+    var lista = fotosDe(p);
+    if (!lista.length) return null;
     var fig = document.createElement("figure"); fig.className = "foto-ficha";
-    var img = document.createElement("img"); img.src = f.url; img.alt = p.nombre || ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+    var carrusel = document.createElement("div"); carrusel.className = "carrusel";
     var cap = document.createElement("figcaption");
-    cap.textContent = "Foto: " + f.autor + " · " + f.licencia + (f.fuente ? " · " : "");
-    if (CR.util.https(f.fuente)) { var a = document.createElement("a"); a.href = f.fuente; a.target = "_blank"; a.rel = "noopener"; a.textContent = "fuente"; cap.appendChild(a); }
-    fig.appendChild(img); fig.appendChild(cap);
+    function credito(i) {
+      var f = lista[i];
+      cap.textContent = (lista.length > 1 ? (i + 1) + "/" + lista.length + " · " : "") + "Foto: " + f.autor + " · " + f.licencia + " · ";
+      var a = document.createElement("a"); a.target = "_blank"; a.rel = "noopener";
+      a.href = CR.util.https(f.fuente) || "https://commons.wikimedia.org/"; a.textContent = "Wikimedia Commons";
+      cap.appendChild(a);
+    }
+    lista.forEach(function (f, i) {
+      var img = document.createElement("img");
+      img.src = urlFoto(f.url); img.alt = (p.nombre || "Foto") + (lista.length > 1 ? " (" + (i + 1) + ")" : "");
+      img.loading = i ? "lazy" : "eager"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+      img.onerror = function () { img.remove(); if (!carrusel.querySelector("img")) fig.replaceWith(ilustracion(p)); };
+      carrusel.appendChild(img);
+    });
+    if (lista.length > 1) {
+      var puntos = document.createElement("div"); puntos.className = "puntos-carrusel"; puntos.setAttribute("aria-hidden", "true");
+      lista.forEach(function () { puntos.appendChild(document.createElement("span")); });
+      var marcar = function (i) { Array.prototype.forEach.call(puntos.children, function (s, j) { s.className = j === i ? "activo" : ""; }); credito(i); };
+      carrusel.addEventListener("scroll", function () {
+        var i = Math.round(carrusel.scrollLeft / Math.max(1, carrusel.clientWidth));
+        if (i !== carrusel._i) { carrusel._i = i; marcar(Math.min(i, lista.length - 1)); }
+      }, { passive: true });
+      fig.appendChild(carrusel); fig.appendChild(puntos); fig.appendChild(cap);
+      marcar(0);
+    } else {
+      fig.appendChild(carrusel); fig.appendChild(cap); credito(0);
+    }
     return fig;
   }
 
