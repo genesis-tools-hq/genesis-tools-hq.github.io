@@ -193,7 +193,8 @@
       CR.CAPAS.forEach(function (capa) {
         (d[capa.clave] || []).forEach(function (p) {
           if (typeof p.lat !== "number" || !p._id) return;
-          var texto = sinTildes([p.nombre, p.comuna, CR.util.etiquetaTipo(p.tipo), capa.nombre, r && r.nombre].join(" "));
+          var lg = p.lugar || {}, det = p.detalle || {};
+          var texto = sinTildes([p.nombre, p.comuna, lg.localidad, lg.comuna, lg.cerca_de, (det.cocina || []).join(" "), CR.util.etiquetaTipo(p.tipo), capa.nombre, r && r.nombre].join(" "));
           if (!palabras.every(function (w) { return texto.indexOf(w) >= 0; })) return;
           var n = sinTildes(p.nombre);
           out.push({ tipo: "punto", p: p, capa: capa, region: r, puntaje: (n.indexOf(q) === 0 ? 1 : n.indexOf(q) >= 0 ? 2 : 3) + (capa.clave === "destinos" ? 0 : 1) });
@@ -206,7 +207,7 @@
 
   function abrirBuscador() {
     var el = CR.util.el;
-    var entrada = el("input", { type: "search", id: "q-buscar", placeholder: "Cascada, camping, comuna, bencinera…", "aria-label": "Buscar", autocomplete: "off", clase: "campo-busqueda" });
+    var entrada = el("input", { type: "search", id: "q-buscar", placeholder: "Cascada, cabañas, sushi, camping, comuna…", "aria-label": "Buscar", autocomplete: "off", clase: "campo-busqueda" });
     var res = el("div", { clase: "resultados", "aria-live": "polite" });
     function fila(nombre, sub, onclick, extra) {
       return el("button", { type: "button", clase: "fila-resultado", onclick: onclick }, [

@@ -20,15 +20,18 @@
     { clave: "destinos", nombre: "Atractivos", icono: "★", color: "--c-destinos" },
     { clave: "pesca", nombre: "Pesca", icono: "🎣", color: "--c-pesca" },
     { clave: "camping", nombre: "Camping", icono: "⛺", color: "--c-camping" },
+    { clave: "alojamiento", nombre: "Alojamiento", icono: "🛏️", color: "--c-alojamiento" },
+    { clave: "comida", nombre: "Restoranes", icono: "🍽️", color: "--c-comida" },
     { clave: "bencineras", nombre: "Bencineras", icono: "⛽", color: "--c-bencineras" },
-    { clave: "servicios", nombre: "Servicios", icono: "🛍️", color: "--c-servicios" }
+    { clave: "servicios", nombre: "Tiendas de pesca y outdoor", icono: "🛍️", color: "--c-servicios" }
   ];
   CR.CAPAS = CAPAS;
 
   var TIPOS = {
     fuel: "Bencinera", camp_site: "Camping", caravan_site: "Camping para casas rodantes", fishing: "Pesca",
     outdoor: "Tienda outdoor", sports: "Tienda deportiva", hotel: "Hotel", hostel: "Hostal", guest_house: "Hospedaje",
-    motel: "Motel", chalet: "Cabaña", alpine_hut: "Refugio", apartment: "Departamento", restaurant: "Restaurante",
+    motel: "Motel", chalet: "Cabañas", alpine_hut: "Refugio", wilderness_hut: "Refugio", apartment: "Departamento", restaurant: "Restaurante",
+    lago: "Lago", rio: "Río", laguna: "Laguna", embalse: "Embalse", slipway: "Rampa para botes", aguas: "Aguas con pesca autorizada", fishing_shop: "Tienda de pesca", hunting: "Caza y pesca",
     cafe: "Café", supermarket: "Supermercado", convenience: "Almacén", hardware: "Ferretería", bicycle: "Bicicletas",
     car_repair: "Taller mecánico", tyres: "Vulcanización", information: "Información turística"
   };
@@ -115,11 +118,11 @@
 
   CR.vistaPrevia = function (r) {
     var cont = r.conteos || {};
-    var filas = [["destinos", "atractivos"], ["camping", "campings"], ["bencineras", "bencineras"], ["pesca", "lugares de pesca"], ["servicios", "servicios"]];
+    var filas = [["destinos", "atractivos"], ["alojamiento", "alojamientos"], ["comida", "restoranes"], ["camping", "campings"], ["pesca", "lugares de pesca"], ["bencineras", "bencineras"]];
     CR.abrirHoja([
       el("h2", { id: "hoja-titulo", texto: "🔒 " + r.nombre }),
       el("p", { texto: "Esto te espera en " + r.nombre + ":" }),
-      el("div", { clase: "conteos" }, filas.map(function (f) {
+      el("div", { clase: "conteos" }, filas.filter(function (f) { return cont[f[0]]; }).map(function (f) {
         return el("div", {}, [el("b", { texto: num(cont[f[0]]) }), el("span", { texto: f[1] })]);
       })),
       (r.vista_previa && r.vista_previa.length) ? el("ul", { clase: "vista-previa" }, r.vista_previa.map(function (n) { return el("li", { texto: n }); })) : null,
@@ -152,7 +155,8 @@
       ul.appendChild(el("li", {}, [el("button", { type: "button", onclick: function () { alElegir(r); } }, [
         el("span", {}, [
           el("span", { clase: "nombre", texto: r.nombre }),
-          el("span", { clase: "detalle", texto: num(c.destinos) + " atractivos · " + num(c.camping) + " campings · " + num(c.bencineras) + " bencineras" })
+          el("span", { clase: "detalle", texto: [[c.destinos, " atractivos"], [c.alojamiento, " alojamientos"], [c.comida, " restoranes"], [c.camping, " campings"], [c.pesca, " de pesca"]]
+            .filter(function (x) { return x[0]; }).map(function (x) { return num(x[0]) + x[1]; }).join(" · ") })
         ]),
         el("span", { clase: "etiqueta " + (r.gratis ? "gratis" : abierta ? "ok" : "bloq"), texto: r.gratis ? "Gratis" : abierta ? "Abierta" : "🔒 Pase" })
       ])]));
@@ -167,7 +171,8 @@
 
   // ---------- mapa ----------
   var mapa = null, capasVisibles = {};
-  CAPAS.forEach(function (c) { capasVisibles[c.clave] = c.clave !== "servicios"; });
+  // Restoranes y tiendas parten ocultos para no saturar el mapa: se encienden con su botón.
+  CAPAS.forEach(function (c) { capasVisibles[c.clave] = c.clave !== "servicios" && c.clave !== "comida"; });
 
   function iconoPunto(capa) {
     return L.divIcon({
@@ -204,6 +209,9 @@
     var cont = $("capas");
     cont.textContent = "";
     CAPAS.forEach(function (capa) {
+      // Una capa sin datos en ninguna región cargada no muestra botón (p. ej. mientras se completa una descarga).
+      var hay = Object.keys(CR.datos).some(function (s) { return Array.isArray(CR.datos[s][capa.clave]) && CR.datos[s][capa.clave].length; });
+      if (!hay && capa.clave !== "destinos") return;
       var b = el("button", { clase: "capa", type: "button", "aria-pressed": String(!!capasVisibles[capa.clave]), style: "--color:" + color(capa) }, [
         el("span", { clase: "punto" }), capa.nombre
       ]);
@@ -242,13 +250,18 @@
       if (p.coordenadas_nota && !p.coordenadas_fuente) d.appendChild(el("p", { clase: "nota", texto: "Ubicación aproximada." }));
     } else {
       var lg = p.lugar || {}, det = p.detalle || {};
-      var donde = [lg.localidad, lg.comuna && lg.comuna !== lg.localidad ? lg.comuna : null].filter(Boolean).join(", ");
+      var donde = lg.cerca_de ? "a " + fmtKm(lg.km) + " de " + lg.cerca_de : [lg.localidad, lg.comuna && lg.comuna !== lg.localidad ? lg.comuna : null].filter(Boolean).join(", ");
       if (donde) d.appendChild(el("p", { clase: "nota", texto: "📍 " + donde }));
+      if (det.estrellas) d.appendChild(el("p", { clase: "nota", texto: "★".repeat(Math.floor(Number(det.estrellas))) + " " + det.estrellas + " estrellas" }));
+      if (det.cocina) d.appendChild(el("p", { clase: "nota", texto: "Cocina " + det.cocina.join(", ") }));
+      if (det.temporada) d.appendChild(el("p", { clase: "nota", texto: "🎣 " + det.temporada }));
       var iconos = (det.servicios || []).map(function (s) { return s[1]; }).join(" ") + (det.combustibles ? " ⛽ " + det.combustibles.join(" · ") : "");
       if (iconos.trim()) d.appendChild(el("p", { clase: "iconos-servicios", title: (det.servicios || []).map(function (s) { return s[0]; }).join(", "), texto: iconos }));
       if (det.precio) d.appendChild(el("p", { clase: "nota", texto: "💲 " + det.precio }));
     }
     var acciones = el("div", { clase: "acciones" });
+    var wa = capa.clave !== "destinos" && CR.fichas && CR.fichas.enlaceWhatsApp ? CR.fichas.enlaceWhatsApp(p, p.detalle || {}) : null;
+    if (wa) d.appendChild(el("a", { clase: "boton whatsapp ancho", href: wa, target: "_blank", rel: "noopener", texto: "WhatsApp directo" }));
     var fuentes = (p.fuentes || []).map(https).filter(Boolean);
     var fuente = fuentes[0] || https(p.fuente) || https(p.sitio_web);
     if (fuente) acciones.appendChild(el("a", { clase: "boton secundario", href: fuente, target: "_blank", rel: "noopener", texto: "Fuente" }));

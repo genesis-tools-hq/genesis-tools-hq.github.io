@@ -16,6 +16,8 @@
   --c-camping: #3C8D4F;
   --c-bencineras: #C8453A;
   --c-servicios: #7A5BA6;
+  --c-alojamiento: #B5487A;
+  --c-comida: #8A6A1F;
   --radio: 16px;
   --barra: 56px;
   --tabs: 62px;
@@ -288,6 +290,16 @@ main { padding-top: calc(var(--barra) + env(safe-area-inset-top)); padding-botto
 ul.servicios { list-style: none; padding: 0; margin: 4px 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
 ul.servicios li { background: var(--superficie2); border-radius: 999px; padding: 5px 11px; font-size: .9rem; }
 .nota-comunidad { margin: 4px 0 12px; padding: 10px 12px; border-left: 4px solid var(--acento, #E39A2D); background: var(--superficie2); border-radius: 0 10px 10px 0; font-size: .95rem; }
+.cta { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 10px 0 14px; }
+.cta .boton { justify-content: center; text-align: center; min-height: 48px; font-weight: 700; }
+.boton.whatsapp { background: #25D366; color: #052E16; border-color: #1EB257; font-weight: 700; }
+.boton.whatsapp::before { content: "💬"; margin-right: 6px; }
+.cta.con-wa .boton.whatsapp { grid-column: 1 / -1; min-height: 52px; font-size: 1.05rem; box-shadow: 0 4px 14px rgba(37, 211, 102, .35); }
+.boton.llamar { background: var(--superficie); color: var(--tinta); border: 2px solid var(--verde2); }
+.boton.ancho { display: flex; width: 100%; justify-content: center; margin: 6px 0 4px; min-height: 44px; }
+.reglas-pesca { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--superficie2); border-left: 4px solid var(--c-pesca); }
+.reglas-pesca h3 { margin: 0 0 6px; }
+.reglas-pesca p { margin: 0 0 8px; font-size: .95rem; }
 .aporte { margin: 16px 0 8px; padding: 12px; border: 1px dashed var(--borde, #bbb); border-radius: 12px; }
 .aporte p { margin: 0 0 8px; }
 .iconos-servicios { font-size: 1.05rem; letter-spacing: 2px; margin: 2px 0 6px; }

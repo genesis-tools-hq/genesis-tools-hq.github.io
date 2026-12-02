@@ -154,7 +154,7 @@
     if (!ps.length) {
       cont.appendChild(el("div", { clase: "tarjeta vacia" }, [
         el("p", { clase: "grande", texto: "🧭" }),
-        el("p", {}, [el("b", { texto: "Arma tu ruta." }), " Abre un lugar en el mapa o en el buscador y toca «+ Mi ruta». Aquí verás el orden, las distancias y las bencineras y campings cercanos."]),
+        el("p", {}, [el("b", { texto: "Arma tu ruta." }), " Abre un lugar en el mapa o en el buscador y toca «+ Mi ruta». Aquí verás el orden, las distancias y, cerca de cada parada, dónde cargar bencina, acampar, dormir y comer."]),
         el("a", { clase: "boton primario", href: "#mapa", texto: "Ir al mapa" })
       ]));
       if (!(CR.acceso && CR.acceso.tienePase && CR.acceso.tienePase())) cont.appendChild(el("p", { clase: "nota centro", texto: "Sin Pase, Mi ruta funciona en Los Ríos. Con el Pase, en todo Chile." }));
@@ -181,7 +181,7 @@
     ps.forEach(function (p, i) {
       var reg = CR.region(p.region);
       var info = el("div", { clase: "cerca-parada" });
-      [["bencineras", "⛽"], ["camping", "⛺"]].forEach(function (c) {
+      [["bencineras", "⛽"], ["camping", "⛺"], ["alojamiento", "🛏️"], ["comida", "🍽️"]].forEach(function (c) {
         if (!CR.datos[p.region]) return;
         var cs = cercanos(p, c[0], 2);
         info.appendChild(el("p", { texto: c[1] + " " + (cs.length ? cs.map(function (x) { return (x.q.nombre || CR.util.etiquetaTipo(x.q.tipo)) + " (" + CR.util.fmtKm(x.d) + ")"; }).join(" · ") : "Ninguno a menos de " + RADIO_KM + " km en nuestros datos") }));
