@@ -202,3 +202,21 @@ body.con-pase .tarjeta.pase .pase-activo-txt { display: block; color: var(--oro-
 .cerca-btn { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E"); }
 .filtro { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16l-6 7.5V19l-4 1.5v-8z'/%3E%3C/svg%3E"); }
 .leaflet-container a.boton-satelite { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'/%3E%3C/svg%3E"); gap: 6px; font-family: var(--sans); }
+
+/* Instalar como app (instalar.js) */
+.tarjeta.instalar {
+  display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center; padding: 16px; border-radius: 22px;
+  background: linear-gradient(150deg, var(--superficie) 0%, var(--superficie2) 100%); border: 1px solid rgba(201, 164, 92, .45);
+}
+.instalar-ico img { display: block; width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .35); }
+.instalar-texto { display: flex; flex-direction: column; gap: 2px; }
+.instalar-texto b { font-family: var(--serif); font-weight: 600; font-size: 1.12rem; letter-spacing: -.01em; }
+.instalar-texto span { font-size: .86rem; color: var(--tinta2); line-height: 1.35; }
+.instalar-acciones { grid-column: 1 / -1; display: flex; gap: 8px; }
+.instalar-acciones .boton.primario { flex: 1; }
+.pasos-instalar { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; }
+.paso-instalar { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 14px; background: var(--superficie2); line-height: 1.4; }
+.num-paso { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--verde); color: #fff; font-weight: 800; font-size: .9rem; }
+.ico-en-texto { display: inline-flex; vertical-align: -4px; color: var(--verde2); }
+/* Dentro de la app instalada: sin barra del navegador, la barra superior ocupa la zona del reloj */
+body.en-app .barra { box-shadow: 0 1px 0 rgba(201, 164, 92, .38); }

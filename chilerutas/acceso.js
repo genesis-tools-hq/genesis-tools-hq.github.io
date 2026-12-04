@@ -61,7 +61,7 @@
 
   // Verificación por código: deriva la llave del código y prueba cada entrada (la búsqueda no revela qué códigos existen).
   CR.verificarCodigo = CR.verificarCodigo || function (codigo) {
-    var c = normalizar(codigo);
+    var c = normalizar(String(codigo || "").replace(/^.*pase=/i, ""));  // también acepta el enlace personal pegado entero
     if (c.length < 12) return Promise.resolve(false);
     if (!hayCripto()) return Promise.reject(new Error("Este navegador no permite validar el código. Abre la app con https."));
     return cargarLlaves().then(function (j) {

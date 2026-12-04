@@ -39,7 +39,12 @@
     flecha: "M5 12h14M13 6l6 6-6 6",
     candado: "M6 11h12v9.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
     lista: "M8.5 6.5H20M8.5 12H20M8.5 17.5H20M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01",
-    whatsapp: "M4.5 19.5l1.2-3.6A8 8 0 1 1 8.6 18.6zM9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.3-1.9-1-1 .8a4 4 0 0 1-2.3-2.3l.8-1-1-1.9z"
+    compartir: "M12 3.5v11M8 7.5l4-4 4 4M6.5 11H5.5v9.5h13V11h-1",
+    agregar: "M4.5 4.5h15v15h-15zM12 8.5v7M8.5 12h7",
+    instalar: "M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 16.5v3h15v-3",
+    menu: "M11 6a1 1 0 1 0 2 0 1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M11 18a1 1 0 1 0 2 0 1 1 0 1 0-2 0",
+    telefono: "M7.5 3h9a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM10.5 18h3",
+    whatsapp:"M4.5 19.5l1.2-3.6A8 8 0 1 1 8.6 18.6zM9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.3-1.9-1-1 .8a4 4 0 0 1-2.3-2.3l.8-1-1-1.9z"
   };
   // Emojis usados en los módulos -> ícono de línea equivalente.
   var EMOJI = { "🏠": "inicio", "🗺️": "mapa", "🗂️": "explorar", "🧭": "ruta", "🏷️": "descuentos", "🔍": "buscar", "📍": "cerca", "💰": "viaje",
