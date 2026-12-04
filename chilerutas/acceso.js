@@ -222,15 +222,27 @@
           if (typeof p.lat !== "number" || !p._id) return;
           var lg = p.lugar || {}, det = p.detalle || {};
           var texto = sinTildes([p.nombre, p.comuna, lg.localidad, lg.comuna, lg.cerca_de, (det.cocina || []).join(" "), CR.util.etiquetaTipo(p.tipo), capa.nombre, r && r.nombre].join(" "));
-          if (!palabras.every(function (w) { return texto.indexOf(w) >= 0; })) return;
+          if (!palabras.every(function (w) { return formas(w).some(function (f) { return texto.indexOf(f) >= 0; }); })) return;
           var n = sinTildes(p.nombre);
-          out.push({ tipo: "punto", p: p, capa: capa, region: r, puntaje: (n.indexOf(q) === 0 ? 1 : n.indexOf(q) >= 0 ? 2 : 3) + (capa.clave === "destinos" ? 0 : 1) });
+          out.push({ tipo: "punto", p: p, capa: capa, region: r, aqui: slug === CR.regionActual,
+            puntaje: (n.indexOf(q) === 0 ? 1 : n.indexOf(q) >= 0 ? 2 : 3) + (capa.clave === "destinos" ? 0 : 1) });
         });
       });
     });
-    out.sort(function (a, b) { return a.puntaje - b.puntaje; });
-    return out.slice(0, max || 40);
+    // Primero las regiones que calzan, después lo de la región elegida y al final lo de las otras regiones abiertas.
+    function grupo(x) { return x.tipo === "region" ? 0 : x.aqui ? 1 : 2; }
+    out.sort(function (a, b) { return grupo(a) - grupo(b) || a.puntaje - b.puntaje; });
+    var aqui = out.filter(function (x) { return grupo(x) < 2; }).slice(0, max || 40);
+    var otras = out.filter(function (x) { return grupo(x) === 2; }).slice(0, aqui.length > 5 ? 12 : max || 40);
+    return aqui.concat(otras);
   };
+  // «cabañas» también encuentra «cabaña»; «hoteles», «hotel».
+  function formas(w) {
+    var f = [w];
+    if (w.length > 4 && /es$/.test(w)) f.push(w.slice(0, -2));
+    if (w.length > 3 && /s$/.test(w)) f.push(w.slice(0, -1));
+    return f;
+  }
 
   function abrirBuscador() {
     var el = CR.util.el;
@@ -256,12 +268,20 @@
         });
         return;
       }
-      var hall = CR.buscar(q);
+      var hall = CR.buscar(q), actual = CR.region(CR.regionActual), nombreR = actual ? actual.nombre : "";
       if (!hall.length) {
-        res.appendChild(el("p", { clase: "nota", texto: "Sin resultados en las regiones abiertas." + (tienePase() ? "" : " Con el Pase buscas en todo Chile.") }));
+        res.appendChild(el("p", { clase: "nota", texto: "Sin resultados" + (nombreR ? " en " + nombreR + " ni" : "") + " en las otras regiones abiertas." + (tienePase() ? "" : " Con el Pase buscas en todo Chile.") }));
         return;
       }
+      var nAqui = hall.filter(function (h) { return h.tipo === "punto" && h.aqui; }).length, nOtras = hall.filter(function (h) { return h.tipo === "punto" && !h.aqui; }).length;
+      var puestoAqui = false, puestoOtras = false;
       hall.forEach(function (h) {
+        if (h.tipo === "punto" && h.aqui && !puestoAqui) { puestoAqui = true; res.appendChild(el("h3", { texto: "En " + nombreR })); }
+        if (h.tipo === "punto" && !h.aqui && !puestoOtras) {
+          puestoOtras = true;
+          if (!nAqui && nombreR) res.appendChild(el("p", { clase: "nota", texto: "Sin resultados en " + nombreR + "." }));
+          res.appendChild(el("h3", { texto: "En otras regiones abiertas" }));
+        }
         if (h.tipo === "region") {
           var abierta = CR.desbloqueada(h.region.slug);
           res.appendChild(fila("Región de " + h.region.nombre, abierta ? "Abrir en el mapa" : "🔒 Con el Pase", function () {
@@ -276,9 +296,14 @@
       });
     }
     entrada.addEventListener("input", pintar);
-    CR.abrirHoja([el("h2", { id: "hoja-titulo", texto: "Buscar" }), entrada,
-      el("p", { clase: "nota", texto: "Busca por nombre, comuna, tipo o región en las regiones abiertas." }), res]);
+    var aquiR = CR.region(CR.regionActual);
+    CR.abrirHoja([el("h2", { id: "hoja-titulo", texto: aquiR ? "Buscar en " + aquiR.nombre : "Buscar" }), entrada,
+      el("p", { clase: "nota", texto: "Busca por nombre, comuna o tipo. Primero se muestra lo de " + (aquiR ? aquiR.nombre : "tu región") + "; para buscar en otra región, cámbiala arriba." }), res]);
     pintar();
+    // Si los datos de la región elegida aún no terminan de cargar, se repinta cuando llegan.
+    if (CR.regionActual && !CR.datos[CR.regionActual] && CR.desbloqueada(CR.regionActual)) {
+      Promise.resolve(CR.cargarRegion(CR.regionActual)).then(pintar).catch(function () {});
+    }
     setTimeout(function () { try { entrada.focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
   CR.abrirBuscador = abrirBuscador;
