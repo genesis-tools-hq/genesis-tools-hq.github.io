@@ -198,15 +198,18 @@
 
   // ---------- mapa ----------
   var mapa = null, capasVisibles = {};
-  // Restoranes y tiendas parten ocultos para no saturar el mapa: se encienden con su botón.
-  CAPAS.forEach(function (c) { capasVisibles[c.clave] = c.clave !== "servicios" && c.clave !== "comida"; });
+  // Mapa limpio al abrir: atractivos, camping y bencineras. El resto se enciende con su botón.
+  var VISIBLES = { destinos: 1, camping: 1, bencineras: 1 };
+  CAPAS.forEach(function (c) { capasVisibles[c.clave] = !!VISIBLES[c.clave]; });
 
+  // Marcadores simples: atractivos = círculo con ícono; servicios = punto de color (menos ruido visual).
   function iconoPunto(capa) {
-    return L.divIcon({
-      className: "", iconSize: capa.clave === "destinos" ? [36, 36] : [30, 30],
-      iconAnchor: capa.clave === "destinos" ? [18, 36] : [15, 30], popupAnchor: [0, -30],
-      html: '<div class="pin' + (capa.clave === "destinos" ? " destino" : "") + '" style="--color:' + color(capa) + '"><span>' + (CR.iconoHTML ? CR.iconoHTML(capa.clave, capa.clave === "destinos" ? 18 : 15) : capa.icono) + "</span></div>"
+    if (capa.clave === "destinos") return L.divIcon({
+      className: "", iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12],
+      html: '<div class="pin2 destino" style="--color:' + color(capa) + '">' + (CR.iconoHTML ? CR.iconoHTML(capa.clave, 15) : capa.icono) + "</div>"
     });
+    return L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -8],
+      html: '<div class="pin2 punto" style="--color:' + color(capa) + '"></div>' });
   }
 
   function crearMapa() {
@@ -261,9 +264,10 @@
     CAPAS.forEach(function (capa) {
       var col = color(capa);
       var g = L.markerClusterGroup({
-        showCoverageOnHover: false, maxClusterRadius: capa.clave === "destinos" ? 30 : 55, spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false, maxClusterRadius: capa.clave === "destinos" ? 40 : 70, spiderfyOnMaxZoom: true,
         iconCreateFunction: function (cl) {
-          return L.divIcon({ className: "", iconSize: [38, 38], html: '<div class="grupo" style="--color:' + col + '">' + cl.getChildCount() + "</div>" });
+          var n = cl.getChildCount(), t = n < 10 ? 28 : n < 100 ? 32 : 36;
+          return L.divIcon({ className: "", iconSize: [t, t], html: '<div class="grupo2" style="--color:' + col + ";--t:" + t + 'px">' + n + "</div>" });
         }
       });
       CR.capas[capa.clave] = g;

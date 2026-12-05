@@ -49,7 +49,7 @@
       : k === "bencina" ? '<rect x="122" y="78" width="46" height="72" rx="6" fill="' + c[1] + '"/><rect x="130" y="88" width="30" height="18" rx="3" fill="#fff" opacity=".85"/><path d="M168 96 h14 v36 a6 6 0 0 0 12 0 v-28" stroke="' + c[0] + '" stroke-width="5" fill="none"/>'
       : k === "alojamiento" ? '<path d="M104 104 L150 70 L196 104 V150 H104Z" fill="' + c[1] + '"/><path d="M96 108 L150 66 L204 108" stroke="#5A3A2E" stroke-width="7" fill="none" stroke-linejoin="round"/><rect x="138" y="118" width="24" height="32" fill="#5A3A2E" opacity=".75"/><rect x="114" y="112" width="16" height="14" fill="#FFF3C4"/><rect x="170" y="112" width="16" height="14" fill="#FFF3C4"/><path d="M176 70 v-14 h10 v22" fill="#5A3A2E"/>'
       : k === "comida" ? '<ellipse cx="150" cy="132" rx="58" ry="14" fill="#fff" opacity=".9"/><ellipse cx="150" cy="128" rx="40" ry="9" fill="' + c[1] + '"/><path d="M78 92 v44 M72 92 v16 q6 6 12 0 v-16" stroke="#4E3B12" stroke-width="4" fill="none"/><path d="M222 92 q10 14 0 28 v16" stroke="#4E3B12" stroke-width="4" fill="none"/>' : "";
-    var svg = '<svg viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustración de ' + k + '">' +
+    var svg = '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustración de ' + k + '">' +
       '<rect width="300" height="170" fill="' + c[2] + '"/><circle cx="248" cy="38" r="18" fill="#F2B85C"/>' +
       '<path d="M0 140 L70 62 L118 112 L170 44 L236 120 L300 76 V170 H0Z" fill="' + c[0] + '"/>' +
       '<path d="M170 44 L186 62 L176 60 L168 70 L160 58Z" fill="#fff" opacity=".7"/>' + agua +
@@ -514,7 +514,8 @@
   var fichaDestino = fichaCompleta;
   fichaCompleta = function (p, capa) { return capa && capa.clave !== "destinos" ? fichaPunto(p, capa) : fichaDestino(p, capa); };
   CR.fichaCompleta = fichaCompleta;
-  CR.fichas = { datosFicha: datosFicha, datosPunto: datosPunto, claveTipo: claveTipo, horarioES: horarioES, enlaceWhatsApp: enlaceWhatsApp };
+  CR.fichas = { datosFicha: datosFicha, datosPunto: datosPunto, claveTipo: claveTipo, horarioES: horarioES, enlaceWhatsApp: enlaceWhatsApp,
+    ilustracion: ilustracion, fotosDe: fotosDe, destinoConFoto: destinoConFoto };
 
   CR.modulos.push({
     nombre: "fichas",

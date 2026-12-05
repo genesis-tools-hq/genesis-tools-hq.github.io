@@ -110,10 +110,11 @@
   }
   function tarjetaLista(x, cat, capa) {
     var p = x.p, det = p.detalle || {}, conv = CR.convenio(p), wa = CR.fichas && CR.fichas.enlaceWhatsApp ? CR.fichas.enlaceWhatsApp(p, det) : null;
-    var f = tieneFoto(p) ? p.fotos[0] : null;
-    var mini = el("span", { clase: "lista-foto" + (f ? "" : " sin-foto c-" + capa.clave) });
+    var f = tieneFoto(p) ? p.fotos[0] : null, ent = !f && CR.fotoEntorno ? CR.fotoEntorno(p, capa.clave) : null;
+    if (ent) f = ent.f;
+    var mini = el("span", { clase: "lista-foto" + (f ? "" : " sin-foto c-" + capa.clave) + (ent ? " con-entorno" : ""), title: ent ? "Foto del entorno: " + ent.nombre : null });
     function sinFoto() { mini.textContent = ""; mini.appendChild(CR.iconoNodo ? CR.iconoNodo(cat.k, 34) : document.createTextNode(cat.ico)); }
-    if (f) { var im = el("img", { src: f.url, alt: "", loading: "lazy", decoding: "async" }); im.onerror = function () { im.remove(); mini.className += " sin-foto c-" + capa.clave; sinFoto(); }; mini.appendChild(im); }
+    if (f) { var im = el("img", { src: f.url, alt: "", loading: "lazy", decoding: "async" }); im.onerror = function () { im.remove(); mini.className += " sin-foto c-" + capa.clave; sinFoto(); }; mini.appendChild(im); if (ent) mini.appendChild(el("span", { clase: "marca-entorno", texto: "Entorno" })); }
     else sinFoto();
     var sellos = [];
     if (conv) sellos.push(selloConvenio(conv));
@@ -210,7 +211,7 @@
       .then(function (d) { viajes = d; return d; });
     return cargaViajes;
   }
-  var pref = { origen: "Santiago", destino: null, rend: 12, precio: 1500, ida: false, personas: 1 };
+  var pref = { origen: "Santiago", destino: null, rend: 12, precio: 1540, ida: false, personas: 1 };
   try { var g = JSON.parse(localStorage.getItem("cr_viaje") || "null"); if (g) Object.keys(pref).forEach(function (k) { if (g[k] != null) pref[k] = g[k]; }); } catch (e) { /* sin almacenamiento */ }
   function guardar() { try { localStorage.setItem("cr_viaje", JSON.stringify({ origen: pref.origen, rend: pref.rend, precio: pref.precio, ida: pref.ida, personas: pref.personas })); } catch (e) { /* nada */ } }
 
@@ -267,7 +268,8 @@
           el("label", {}, [el("span", { texto: "Personas" }), num(pref.personas, "1", function (x) { pref.personas = Math.round(x); guardar(); })])
         ]),
         el("label", { clase: "check" }, [ida, el("span", { texto: "Ida y vuelta" })]),
-        el("a", { clase: "enlace-precio", href: v.fuentes.combustible_url, target: "_blank", rel: "noopener", texto: "Ver el precio de la bencina hoy en tu zona ↗" })
+        el("a", { clase: "enlace-precio", href: v.fuentes.combustible_url, target: "_blank", rel: "noopener", texto: "Ver el precio de la bencina hoy en tu zona ↗" }),
+        el("p", { clase: "nota", texto: "Valor inicial de referencia: promedio nacional de noviembre de 2026 (≈ $1.537/l, GlobalPetrolPrices). Ajústalo al de tu bencinera." })
       ]));
       var res = el("div", { clase: "viaje-resultado", "aria-live": "polite" });
       cuerpo.appendChild(res);

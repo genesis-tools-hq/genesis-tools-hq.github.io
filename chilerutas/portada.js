@@ -247,11 +247,14 @@
     var k = CR.fichas && CR.fichas.claveTipo ? CR.fichas.claveTipo(capa.clave === "destinos" || capa.clave === "pesca" ? p.tipo : capa.clave) : "parque";
     var b = el("button", { clase: "tarjeta-foto" + (f ? "" : " sin-foto t-" + k), type: "button", "aria-label": (p.nombre || "Lugar") + ", ver ficha",
       onclick: function () { CR.fichaCompleta ? CR.fichaCompleta(p, capa) : CR.verEnMapa(p); } });
+    var ent = !f && CR.fotoEntorno ? CR.fotoEntorno(p, capa.clave) : null;
+    if (ent) { f = ent.f; b.className = "tarjeta-foto con-entorno"; b.appendChild(el("span", { clase: "marca-entorno", texto: "Entorno · " + ent.nombre })); }
     if (f) {
       var img = el("img", { src: f.url, alt: "", loading: "lazy", decoding: "async" });
       img.onerror = function () { img.remove(); b.className += " sin-foto t-" + k; };
-      b.appendChild(img);
-    } else b.appendChild(el("span", { clase: "emoji", "aria-hidden": "true" }, [CR.iconoNodo ? CR.iconoNodo(capa.clave, 40) : capa.icono]));
+      b.insertBefore(img, b.firstChild);
+    } else if (CR.fichas && CR.fichas.ilustracion) b.appendChild(CR.fichas.ilustracion({ tipo: capa.clave === "destinos" || capa.clave === "pesca" ? p.tipo : capa.clave }));
+    else b.appendChild(el("span", { clase: "emoji", "aria-hidden": "true" }, [CR.iconoNodo ? CR.iconoNodo(capa.clave, 40) : capa.icono]));
     b.appendChild(el("span", { clase: "pie" }, [
       el("span", { clase: "nombre", texto: p.nombre || "Lugar" }),
       el("span", { clase: "sub", texto: [CR.util.etiquetaTipo(p.tipo), lugarCorto(p)].filter(Boolean).join(" · ") })
@@ -430,8 +433,9 @@
   }
 
   // ---------- filtros del mapa ----------
-  var filtros = { wa: false, foto: false };
+  var filtros = { wa: false, foto: false, desc: false };
   function pasa(p) {
+    if (filtros.desc && !(CR.convenio && CR.convenio(p))) return false;
     if (filtros.wa && !tieneWA(p)) return false;
     if (filtros.foto && !tieneFoto(p)) return false;
     return true;
@@ -457,11 +461,14 @@
     if (!mapa || document.getElementById("filtros-mapa")) return;
     var el = CR.util.el;
     var caja = el("div", { clase: "filtros-mapa", id: "filtros-mapa", role: "group", "aria-label": "Filtros" });
-    [["wa", "Con WhatsApp"], ["foto", "Con foto"]].forEach(function (f) {
-      var b = el("button", { clase: "filtro", type: "button", "aria-pressed": "false", texto: f[1] });
+    [["desc", "Con descuento"], ["wa", "Con WhatsApp"], ["foto", "Con foto"]].forEach(function (f) {
+      var b = el("button", { clase: "filtro" + (f[0] === "desc" ? " descuento" : ""), type: "button", "aria-pressed": "false", texto: f[1] });
       b.addEventListener("click", function () {
         filtros[f[0]] = !filtros[f[0]];
         b.setAttribute("aria-pressed", String(filtros[f[0]]));
+        // Solo convenios reales (datos/cr_convenios.json). Si aún no hay, se dice así: nunca se inventan comercios.
+        if (f[0] === "desc" && filtros.desc && !(CR.convenios || []).length && (CR.toast || CR.aviso))
+          (CR.toast || CR.aviso)("Aún no hay comercios con descuento en el mapa: estamos sumando los primeros. Revisa la pestaña Descuentos.");
         aplicarFiltros();
       });
       caja.appendChild(b);
@@ -482,7 +489,7 @@
         hero.parentNode.insertBefore(div, hero.nextSibling);
       }
       pintarFiltros();
-      document.addEventListener("cr:region", function () { pintarPortada(); if (filtros.wa || filtros.foto) aplicarFiltros(); });
+      document.addEventListener("cr:region", function () { pintarPortada(); if (filtros.wa || filtros.foto || filtros.desc) aplicarFiltros(); });
       var gratis = CR.indice && CR.indice.region_gratis;
       if (gratis && !CR.datos[gratis] && CR.cargarRegion) CR.cargarRegion(gratis).catch(function () {});
       else pintarPortada();

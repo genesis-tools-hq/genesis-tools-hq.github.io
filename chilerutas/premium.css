@@ -224,3 +224,86 @@ body.con-pase .tarjeta.pase .pase-activo-txt { display: block; color: var(--oro-
 .ico-en-texto { display: inline-flex; vertical-align: -4px; color: var(--verde2); }
 /* Dentro de la app instalada: sin barra del navegador, la barra superior ocupa la zona del reloj */
 body.en-app .barra { box-shadow: 0 1px 0 rgba(201, 164, 92, .38); }
+
+/* Mapa simplificado (05-12): puntos pequeños, atractivos con ícono, grupos discretos */
+.pin2 { box-sizing: border-box; border-radius: 50%; background: var(--color); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.pin2.punto { width: 14px; height: 14px; margin: 2px; }
+.pin2.destino { width: 28px; height: 28px; display: grid; place-items: center; color: #fff; }
+.pin2.destino svg { display: block; }
+.grupo2 {
+  box-sizing: border-box; width: var(--t); height: var(--t); border-radius: 50%; display: grid; place-items: center;
+  background: #fff; color: #16222A; font-weight: 750; font-size: .78rem; border: 3px solid var(--color); box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+@media (prefers-color-scheme: dark) { .grupo2 { background: #13201B; color: #F3EFE4; } }
+.filtro.descuento[aria-pressed="true"] { background: #C9A45C; color: #16222A; border-color: #C9A45C; }
+
+/* Tarjetas sin foto propia: foto del entorno rotulada o ilustración del tipo */
+.tarjeta-foto .ilustracion, .lista-foto .ilustracion { position: absolute; inset: 0; }
+.tarjeta-foto .ilustracion svg { width: 100%; height: 100%; display: block; }
+.marca-entorno {
+  position: absolute; left: 8px; top: 8px; z-index: 1; padding: 3px 8px; border-radius: 999px; font-size: .66rem; font-weight: 650;
+  background: rgba(10, 20, 16, .62); color: #F6F3EC; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); max-width: calc(100% - 16px);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lista-foto { position: relative; }
+.lista-foto .marca-entorno { left: 4px; top: auto; bottom: 4px; font-size: .58rem; padding: 2px 6px; }
+
+/* Panoramas del fin de semana */
+.panoramas { margin: 8px 0 4px; }
+.panoramas .antetitulo { margin: 0 0 -6px; color: var(--oro); }
+.panorama {
+  flex: 0 0 78%; max-width: 320px; display: flex; flex-direction: column; text-align: left; padding: 0; border: 0; cursor: pointer; font: inherit;
+  border-radius: 24px; overflow: hidden; background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra); scroll-snap-align: start;
+}
+.panorama-foto { position: relative; display: block; aspect-ratio: 4 / 3; background: linear-gradient(140deg, #1E5B43, #2B7BB9); }
+.panorama-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.panorama-foto .chip-tema {
+  position: absolute; left: 10px; top: 10px; padding: 4px 10px; border-radius: 999px; font-size: .66rem; font-weight: 750; letter-spacing: .1em;
+  text-transform: uppercase; background: #C9A45C; color: #16222A;
+}
+.panorama-texto { display: flex; flex-direction: column; gap: 5px; padding: 12px 14px 14px; }
+.panorama .nombre { font-family: var(--serif); font-weight: 600; font-size: 1.2rem; line-height: 1.2; }
+.panorama .lugar { font-size: .8rem; color: var(--tinta2); }
+.panorama .dato { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; color: var(--verde2); }
+.panorama .dato svg { flex: none; }
+.panorama:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+.panoramas-nota { margin-top: -4px; font-size: .78rem; }
+
+/* Descuentos */
+.desc-hero {
+  margin: 4px 0 14px; padding: 22px 18px 20px; border-radius: 26px; color: #F6F3EC;
+  background: radial-gradient(120% 140% at 85% 10%, #1D5442 0%, #143E31 45%, #0A1D17 100%); box-shadow: var(--sombra);
+}
+.desc-hero .antetitulo { color: #E8CF98; margin: 0 0 6px; }
+.desc-hero h1 { font-family: var(--serif); font-weight: 600; font-size: 2rem; line-height: 1.05; margin: 0 0 10px; color: #fff; }
+.desc-hero p { color: #E8E2D4; margin: 0; line-height: 1.45; }
+.desc-cifras { display: flex; gap: 10px; margin-top: 16px; }
+.desc-cifras span { flex: 1; display: flex; flex-direction: column; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .08); font-size: .78rem; color: #E8E2D4; }
+.desc-cifras b { font-family: var(--serif); font-size: 1.7rem; color: #E8CF98; font-weight: 600; }
+.desc-estado { margin-top: 14px !important; padding: 10px 12px; border-radius: 14px; background: rgba(201, 164, 92, .16); border: 1px solid rgba(201, 164, 92, .35); font-size: .88rem; }
+.ahorro h2, .desc-negocio h2 { font-family: var(--serif); font-weight: 600; margin-top: 0; }
+.ahorro-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ahorro-campos label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--tinta2); }
+.ahorro-campos input { font: inherit; padding: 10px; border-radius: 12px; border: 1px solid var(--borde); background: var(--superficie); color: var(--tinta); }
+.ahorro-cifra { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 4px; }
+.ahorro-cifra b { font-family: var(--serif); font-size: 2rem; color: var(--verde2); font-weight: 600; }
+.ahorro.vacio p { color: var(--tinta2); margin-bottom: 0; }
+.lista-convenios { display: flex; flex-direction: column; gap: 10px; }
+.convenio { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px; border-radius: 18px; border: 1px solid var(--borde); background: var(--superficie); color: var(--tinta); font: inherit; cursor: pointer; box-shadow: var(--sombra); }
+.convenio-pct { flex: none; width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; background: #C9A45C; color: #16222A; font-weight: 800; font-size: 1.1rem; }
+.convenio-txt { display: flex; flex-direction: column; gap: 2px; font-size: .82rem; color: var(--tinta2); }
+.convenio-txt b { font-size: 1rem; color: var(--tinta); }
+.desc-categorias { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.desc-cat { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 18px; background: var(--superficie); border: 1px solid var(--borde); box-shadow: var(--sombra); font-size: .8rem; color: var(--tinta2); }
+.desc-cat b { font-size: .98rem; color: var(--tinta); }
+.desc-cat .ico { color: var(--verde2); }
+.desc-pasos { padding-left: 22px; line-height: 1.5; }
+.desc-pasos li { margin-bottom: 8px; }
+.desc-negocio { margin-top: 16px; border: 1px solid rgba(201, 164, 92, .45); }
+.desc-negocio ul { padding-left: 20px; line-height: 1.5; }
+.desc-negocio .antetitulo { color: var(--oro); margin: 0 0 4px; }
+.filtros-mapa { right: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.filtros-mapa::-webkit-scrollbar { display: none; }
+.filtro { white-space: nowrap; flex: none; }
+.ahorro-campos input { width: 100%; min-width: 0; box-sizing: border-box; }
+.ahorro-campos label { min-width: 0; }
