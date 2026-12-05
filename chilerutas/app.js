@@ -504,7 +504,7 @@
   }
 
   // ---------- navegación ----------
-  var VISTAS = ["inicio", "mapa", "explorar", "cerca", "ruta", "viaje", "descuentos"];
+  var VISTAS = ["inicio", "mapa", "explorar", "cerca", "ruta", "viaje", "descuentos", "planifica"];
   var renderVistas = {};
   CR.registrarVista = function (nombre, render) {
     renderVistas[nombre] = render;
