@@ -397,6 +397,23 @@
     hero.appendChild(CR.util.el("span", { clase: "hero-credito", texto: x.p.nombre + " · Foto: " + f.autor + " · " + f.licencia }));
   }
 
+  // Cabecera del inicio con la región elegida: «¿A dónde vamos en Coquimbo?» y lo que hay en ella.
+  function pintarCabecera(reg, d) {
+    var hero = document.querySelector("#vista-inicio .hero");
+    if (!hero || !reg) return;
+    var ante = hero.querySelector(".antetitulo"), h1 = hero.querySelector("h1"), p = hero.querySelector("h1 + p");
+    if (ante) ante.textContent = "Región de " + reg.nombre + (reg.gratis ? " · Gratis" : "");
+    if (h1) h1.textContent = "¿A dónde vamos en " + reg.nombre + "?";
+    if (p) {
+      function n(x) { return (d[x] || []).length; }
+      var partes = [[n("destinos"), "atractivos"], [n("camping"), "campings"], [n("pesca"), "lugares de pesca"], [n("bencineras"), "bencineras"]]
+        .filter(function (x) { return x[0]; }).map(function (x) { return x[0].toLocaleString("es-CL") + " " + x[1]; });
+      p.textContent = partes.length ? partes.slice(0, -1).join(", ") + (partes.length > 1 ? " y " : "") + partes[partes.length - 1] + " en un mapa." : "";
+    }
+    var sm = document.querySelector("#vista-inicio .b-mapa small");
+    if (sm) sm.textContent = "Mapa de " + reg.nombre;
+  }
+
   function pintarPortada() {
     var cont = document.getElementById("portada");
     if (!cont) return;
@@ -404,6 +421,7 @@
     cont.textContent = "";
     if (!d) return;
     var el = CR.util.el;
+    pintarCabecera(reg, d);
     var top = imperdibles(d);
     pintarHero(top);
     if (top.length >= 2) {

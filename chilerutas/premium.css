@@ -367,3 +367,70 @@ body.en-app .barra { box-shadow: 0 1px 0 rgba(201, 164, 92, .38); }
 .plan-pres-fila small { font-weight: 400; font-size: .74rem; color: var(--tinta2); }
 .plan-pres-total { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0 2px; border-top: 2px solid var(--tinta); }
 .plan-pres-total b { font-family: var(--serif); font-size: 1.7rem; font-weight: 600; color: var(--verde2); }
+
+/* ===== Mapa amigable (05-12): íconos claros, tarjeta grande al tocar, mi ubicación en vivo ===== */
+.capas { left: 10px; top: 10px; }
+.filtros-mapa { left: 10px; top: 54px; }
+.capa { padding: 9px 14px; font-size: .9rem; }
+.pin3 {
+  box-sizing: border-box; width: var(--t); height: var(--t); border-radius: 50%; display: grid; place-items: center;
+  background: var(--color); color: #fff; border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+  transition: transform .15s ease;
+}
+.pin3 svg { display: block; }
+.leaflet-marker-icon.sel { z-index: 900 !important; }
+.leaflet-marker-icon.sel .pin3 { transform: scale(1.35); box-shadow: 0 0 0 4px rgba(255, 255, 255, .9), 0 4px 12px rgba(0, 0, 0, .45); }
+.grupo3 {
+  box-sizing: border-box; width: var(--t); height: var(--t); border-radius: 50%; display: grid; place-items: center; align-content: center;
+  background: var(--color); color: #fff; border: 3px solid rgba(255, 255, 255, .95); box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+  line-height: 1; gap: 1px;
+}
+.grupo3 .g-ico { display: grid; place-items: center; opacity: .9; }
+.grupo3 .g-ico svg { display: block; }
+.grupo3 b { font-size: .78rem; font-weight: 800; letter-spacing: -.01em; }
+
+/* Botón «mi ubicación» */
+.leaflet-container .boton-yo {
+  width: 48px; height: 48px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+  background: var(--superficie); color: var(--tinta2); box-shadow: 0 2px 10px rgba(0, 0, 0, .28); margin: 0 12px 12px 0;
+}
+.leaflet-container .boton-yo.activo { color: #1A73E8; }
+.leaflet-container .boton-yo.siguiendo { background: #1A73E8; color: #fff; }
+.leaflet-container .boton-yo.buscando svg { animation: yo-girar 1.2s linear infinite; }
+@keyframes yo-girar { to { transform: rotate(360deg); } }
+.yo-punto { position: relative; width: 22px; height: 22px; }
+.yo-punto i { position: absolute; inset: 3px; border-radius: 50%; background: #1A73E8; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .45); }
+.yo-punto::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: rgba(26, 115, 232, .28); animation: yo-pulso 2s ease-out infinite; }
+@keyframes yo-pulso { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+.yo-precision { fill: #1A73E8; fill-opacity: .10; stroke: #1A73E8; stroke-opacity: .35; }
+
+/* Aviso «Estás en …» */
+.aviso-region {
+  position: absolute; z-index: 700; left: 10px; right: 10px; top: 100px; margin: 0 auto; max-width: 420px;
+  display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 16px;
+  background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra); font-size: .92rem;
+}
+.aviso-region span { flex: 1; }
+.aviso-region .boton { padding: 8px 12px; font-size: .85rem; }
+.aviso-region .x { border: 0; background: none; color: var(--tinta2); font-size: 1.4rem; line-height: 1; padding: 0 6px; cursor: pointer; }
+
+/* Tarjeta del lugar */
+.tarjeta-mapa {
+  position: absolute; z-index: 800; left: 10px; right: 10px; bottom: 10px; margin: 0 auto; max-width: 520px;
+  background: var(--superficie); color: var(--tinta); border-radius: 22px; padding: 14px; box-shadow: 0 10px 34px -6px rgba(0, 0, 0, .45);
+  animation: tm-entrar .18s ease-out;
+}
+@keyframes tm-entrar { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+.tm-cab { display: flex; gap: 12px; align-items: flex-start; }
+.tm-foto, .tm-ico { flex: none; width: 72px; height: 72px; border-radius: 14px; object-fit: cover; }
+.tm-ico { display: grid; place-items: center; background: var(--color); color: #fff; }
+.tm-txt { flex: 1; min-width: 0; }
+.tm-txt h3 { margin: 2px 0 4px; font-family: var(--serif); font-size: 1.15rem; line-height: 1.2; }
+.tm-tipo { margin: 0; color: var(--tinta2); font-size: .88rem; }
+.tm-dist { margin: 4px 0 0; color: #1A73E8; font-weight: 650; font-size: .86rem; }
+.tm-cerrar { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--superficie2); color: var(--tinta); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.tm-resumen { margin: 10px 0 0; font-size: .9rem; line-height: 1.4; color: var(--tinta2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tm-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.tm-acciones .boton { flex: 1 1 auto; justify-content: center; text-align: center; padding: 11px 12px; }
+.tm-acciones .boton.primario { flex: 1 1 100%; }
+.vista-mapa.con-tarjeta .leaflet-bottom, .vista-mapa.con-tarjeta .aviso-region { opacity: 0; pointer-events: none; }

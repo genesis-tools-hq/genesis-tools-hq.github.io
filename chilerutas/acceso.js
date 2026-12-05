@@ -290,9 +290,9 @@
         }
         if (h.tipo === "region") {
           var abierta = CR.desbloqueada(h.region.slug);
-          res.appendChild(fila("Región de " + h.region.nombre, abierta ? "Abrir en el mapa" : "🔒 Con el Pase", function () {
+          res.appendChild(fila("Región de " + h.region.nombre, abierta ? "Ver la región" : "🔒 Con el Pase", function () {
             CR.cerrarHoja();
-            if (abierta) { CR.cargarRegion(h.region.slug); location.hash = "#mapa"; } else CR.vistaPrevia(h.region);
+            if (abierta) { CR.cargarRegion(h.region.slug); if (CR.irAInicio) CR.irAInicio(); else location.hash = "#inicio"; } else CR.vistaPrevia(h.region);
           }));
         } else {
           res.appendChild(fila(h.p.nombre || h.capa.nombre, [h.capa.nombre, CR.util.etiquetaTipo(h.p.tipo), h.p.comuna && h.p.comuna !== "sin dato" ? h.p.comuna : null, h.region && h.region.nombre].filter(Boolean).join(" · "), function () {

@@ -135,7 +135,7 @@
     if (CR.enPlay) return CR.abrirHoja([
       el("h2", { id: "hoja-titulo", texto: "Pase Chile Rutas" }),
       el("p", { texto: "Esta región se abre con un código del Pase. Mientras tanto, Los Ríos es gratis y completo." }),
-      el("button", { clase: "boton primario", type: "button", texto: "Seguir en Los Ríos", onclick: function () { CR.cerrarHoja(); CR.cargarRegion(CR.indice.region_gratis); location.hash = "#mapa"; } })
+      el("button", { clase: "boton primario", type: "button", texto: "Seguir en Los Ríos", onclick: function () { CR.cerrarHoja(); CR.cargarRegion(CR.indice.region_gratis); CR.irAInicio(); } })
     ]);
     CR.abrirHoja([
       el("h2", { id: "hoja-titulo", texto: "Pase Chile Rutas" }),
@@ -144,7 +144,7 @@
       el("p", { clase: "nota", texto: "La venta del Pase abre muy pronto. Mientras tanto, Los Ríos es gratis y completo." }),
       el("div", { clase: "acciones" }, [
         el("a", { clase: "boton primario", href: "https://www.instagram.com/chilerutas.cl/", target: "_blank", rel: "noopener", texto: "Avísame en @chilerutas.cl" }),
-        el("button", { clase: "boton secundario", type: "button", texto: "Seguir en Los Ríos", onclick: function () { CR.cerrarHoja(); CR.cargarRegion(CR.indice.region_gratis); location.hash = "#mapa"; } })
+        el("button", { clase: "boton secundario", type: "button", texto: "Seguir en Los Ríos", onclick: function () { CR.cerrarHoja(); CR.cargarRegion(CR.indice.region_gratis); CR.irAInicio(); } })
       ])
     ]);
   };
@@ -161,7 +161,7 @@
       (r.vista_previa && r.vista_previa.length) ? el("ul", { clase: "vista-previa" }, r.vista_previa.map(function (n) { return el("li", { texto: n }); })) : null,
       el("div", { clase: "acciones" }, [
         el("button", { clase: "boton primario", type: "button", texto: "Desbloquear Chile completo", onclick: CR.avisoPase }),
-        el("button", { clase: "boton secundario", type: "button", texto: "Ver Los Ríos gratis", onclick: function () { CR.cerrarHoja(); CR.cargarRegion(CR.indice.region_gratis); location.hash = "#mapa"; } })
+        el("button", { clase: "boton secundario", type: "button", texto: "Ver Los Ríos gratis", onclick: function () { CR.cerrarHoja(); CR.cargarRegion(CR.indice.region_gratis); CR.irAInicio(); } })
       ])
     ].filter(Boolean));
   };
@@ -173,10 +173,17 @@
     ]);
   };
 
+  // Cambiar de región abre el INICIO de esa región (foto, imperdibles, filas); desde ahí se entra al mapa,
+  // que se ajusta solo a la región elegida (pedido del 05-12).
   function abrirRegion(r) {
-    if (CR.desbloqueada(r.slug)) { CR.cargarRegion(r.slug); location.hash = "#mapa"; }
+    if (CR.desbloqueada(r.slug)) { CR.cargarRegion(r.slug); CR.irAInicio(); }
     else CR.vistaPrevia(r);
   }
+  CR.irAInicio = function () {
+    if (location.hash === "#inicio" || location.hash === "") { window.scrollTo(0, 0); return; }
+    location.hash = "#inicio";
+  };
+  CR.abrirRegion = abrirRegion;
 
   function listaRegiones(alElegir) {
     var ul = el("ul", { clase: "lista-regiones" });
@@ -210,17 +217,18 @@
 
   // Marcadores simples: atractivos = círculo con ícono; servicios = punto de color (menos ruido visual).
   function iconoPunto(capa) {
-    if (capa.clave === "destinos") return L.divIcon({
-      className: "", iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12],
-      html: '<div class="pin2 destino" style="--color:' + color(capa) + '">' + (CR.iconoHTML ? CR.iconoHTML(capa.clave, 15) : capa.icono) + "</div>"
-    });
-    return L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -8],
-      html: '<div class="pin2 punto" style="--color:' + color(capa) + '"></div>' });
+    var t = capa.clave === "destinos" ? 32 : 26, ico = CR.iconoHTML ? CR.iconoHTML(capa.clave, capa.clave === "destinos" ? 16 : 13) : capa.icono;
+    return L.divIcon({ className: "", iconSize: [t, t], iconAnchor: [t * 0.5, t * 0.5],
+      html: '<div class="pin3' + (capa.clave === "destinos" ? " destino" : "") + '" style="--color:' + color(capa) + ";--t:" + t + 'px">' + ico + "</div>" });
   }
 
   function crearMapa() {
     if (mapa) return mapa;
-    mapa = CR.mapa = L.map("mapa", { zoomControl: true, attributionControl: true, zoomSnap: 0.5 }).setView([-39.8, -72.6], 8);
+    var tactil = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+    mapa = CR.mapa = L.map("mapa", { zoomControl: false, attributionControl: true, zoomSnap: 0.5, tap: false }).setView([-39.8, -72.6], 8);
+    if (!tactil) L.control.zoom({ position: "bottomright" }).addTo(mapa);
+    crearControlUbicacion(mapa);
+    mapa.on("click", cerrarTarjeta);
     var base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, crossOrigin: "anonymous",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>'
@@ -270,10 +278,12 @@
     CAPAS.forEach(function (capa) {
       var col = color(capa);
       var g = L.markerClusterGroup({
-        showCoverageOnHover: false, chunkedLoading: true, maxClusterRadius: capa.clave === "destinos" ? 40 : 70, spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false, chunkedLoading: true, maxClusterRadius: capa.clave === "destinos" ? 55 : 80, spiderfyOnMaxZoom: true,
+        disableClusteringAtZoom: 16,
         iconCreateFunction: function (cl) {
-          var n = cl.getChildCount(), t = n < 10 ? 28 : n < 100 ? 32 : 36;
-          return L.divIcon({ className: "", iconSize: [t, t], html: '<div class="grupo2" style="--color:' + col + ";--t:" + t + 'px">' + n + "</div>" });
+          var n = cl.getChildCount(), t = n < 10 ? 34 : n < 100 ? 40 : 46;
+          var ico = CR.iconoHTML ? CR.iconoHTML(capa.clave, 12) : "";
+          return L.divIcon({ className: "", iconSize: [t, t], html: '<div class="grupo3" style="--color:' + col + ";--t:" + t + 'px"><span class="g-ico">' + ico + "</span><b>" + (n > 999 ? (n * 0.001).toFixed(1).replace(".", ",") + "k" : n) + "</b></div>" });
         }
       });
       CR.capas[capa.clave] = g;
@@ -381,13 +391,14 @@
         p._capa = capa.clave;
         p._region = slug;
         var m = L.marker([p.lat, p.lon], { icon: icono, title: p.nombre || capa.nombre, alt: p.nombre || capa.nombre });
-        m.bindPopup(function () { return CR.fichaSimple(p, capa); }, { maxWidth: 290, autoPanPaddingTopLeft: [12, 70], autoPanPaddingBottomRight: [12, 24] });
+        m.on("click", function () { abrirTarjeta(p, capa, m); });
         CR.marcadores[p._id] = m;
         marcas.push(m);
       });
       CR.capas[capa.clave].addLayers(marcas);
     });
     d._enMapa = true;
+    pintarBotonesCapas();  // el mapa pudo crearse antes de que llegaran los datos: rehacer los botones de capas
   }
 
   var cargando = {};
@@ -429,9 +440,162 @@
       var m = CR.marcadores[p._id];
       if (!m) return;
       var g = CR.capas[p._capa];
-      g.zoomToShowLayer(m, function () { m.openPopup(); });
+      g.zoomToShowLayer(m, function () { abrirTarjeta(p, capaDe(p._capa), m); });
     }, 120);
   };
+
+  // ---------- tarjeta del lugar (al tocar un punto del mapa) ----------
+  var tarjeta = null, marcaSel = null;
+  function cerrarTarjeta() {
+    if (tarjeta) tarjeta.hidden = true;
+    if (marcaSel && marcaSel._icon) marcaSel._icon.classList.remove("sel");
+    marcaSel = null;
+    var v = $("vista-mapa"); if (v) v.classList.remove("con-tarjeta");
+  }
+  CR.cerrarTarjetaMapa = cerrarTarjeta;
+  function abrirTarjeta(p, capa, m) {
+    if (!tarjeta) {
+      tarjeta = el("div", { clase: "tarjeta-mapa", id: "tarjeta-mapa", role: "dialog", "aria-label": "Lugar seleccionado" });
+      $("vista-mapa").appendChild(tarjeta);
+      L.DomEvent.disableClickPropagation(tarjeta);
+    }
+    if (marcaSel && marcaSel._icon) marcaSel._icon.classList.remove("sel");
+    marcaSel = m || null;
+    if (m && m._icon) m._icon.classList.add("sel");
+    tarjeta.textContent = "";
+    var f0 = Array.isArray(p.fotos) ? p.fotos[0] : null, foto = null;
+    if (f0 && /^datos\/fotos\/[a-z0-9-]+\.jpg$/.test(f0.url) && f0.autor && f0.licencia) {
+      foto = el("img", { clase: "tm-foto", src: f0.url, alt: "", loading: "lazy", title: "Foto: " + f0.autor + " · " + f0.licencia + " · Wikimedia Commons" });
+      foto.onerror = function () { foto.replaceWith(icoTile()); };
+    }
+    function icoTile() { return el("div", { clase: "tm-ico", style: "--color:" + color(capa) }, [CR.iconoNodo ? CR.iconoNodo(capa.clave, 26) : capa.icono]); }
+    var tipo = etiquetaTipo(p.tipo) || capa.nombre;
+    var lg = p.lugar || {};
+    var donde = !sinDato(p.comuna) && p.comuna ? p.comuna : (lg.cerca_de ? "cerca de " + lg.cerca_de : lg.localidad || "");
+    var dist = yo.pos ? distanciaKm(yo.pos.lat, yo.pos.lon, p.lat, p.lon) : null;
+    var cab = el("div", { clase: "tm-cab" }, [
+      foto || icoTile(),
+      el("div", { clase: "tm-txt" }, [
+        el("h3", { texto: p.nombre || capa.nombre }),
+        el("p", { clase: "tm-tipo", texto: [tipo, donde].filter(Boolean).join(" · ") }),
+        dist != null ? el("p", { clase: "tm-dist", texto: "A " + fmtKm(dist) + " de ti (en línea recta)" }) : null
+      ]),
+      el("button", { clase: "tm-cerrar", type: "button", "aria-label": "Cerrar", texto: "×", onclick: cerrarTarjeta })
+    ]);
+    tarjeta.appendChild(cab);
+    if (capa.clave === "destinos" && !sinDato(p.resumen)) tarjeta.appendChild(el("p", { clase: "tm-resumen", texto: p.resumen }));
+    var acc = el("div", { clase: "tm-acciones" });
+    acc.appendChild(el("a", { clase: "boton primario", target: "_blank", rel: "noopener", texto: "Cómo llegar",
+      href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon }));
+    if (typeof CR.fichaCompleta === "function") acc.appendChild(el("button", { clase: "boton secundario", type: "button", texto: "Ver ficha", onclick: function () { CR.fichaCompleta(p, capa); } }));
+    var wa = capa.clave !== "destinos" && CR.fichas && CR.fichas.enlaceWhatsApp ? CR.fichas.enlaceWhatsApp(p, p.detalle || {}) : null;
+    if (wa) acc.appendChild(el("a", { clase: "boton whatsapp", href: wa, target: "_blank", rel: "noopener", texto: "WhatsApp" }));
+    if (CR.ruta && typeof CR.ruta.agregar === "function") acc.appendChild(el("button", { clase: "boton secundario", type: "button", texto: "+ Mi ruta", onclick: function () { CR.ruta.agregar(p, capa); } }));
+    tarjeta.appendChild(acc);
+    tarjeta.hidden = false;
+    $("vista-mapa").classList.add("con-tarjeta");
+    // Que el punto no quede tapado por la tarjeta
+    if (mapa) {
+      var pt = mapa.latLngToContainerPoint([p.lat, p.lon]), alto = mapa.getSize().y, limite = alto - tarjeta.offsetHeight - 40;
+      if (pt.y > limite || pt.y < 90) mapa.panBy([0, pt.y - Math.max(110, limite * 0.55)], { animate: true });
+    }
+  }
+  CR.abrirTarjetaMapa = abrirTarjeta;
+
+  // ---------- mi ubicación en tiempo real ----------
+  // Solo en el teléfono: no se guarda ni se envía. Se sigue mientras el mapa está a la vista (ahorra batería).
+  var yo = CR.yo = { pos: null, watch: null, siguiendo: false, marca: null, circulo: null, boton: null, pedido: false, avisoRegion: null };
+  function crearControlUbicacion(m) {
+    var Ctl = L.Control.extend({
+      options: { position: "bottomright" },
+      onAdd: function () {
+        var b = L.DomUtil.create("button", "boton-yo");
+        b.type = "button"; b.setAttribute("aria-label", "Mostrar mi ubicación"); b.title = "Mi ubicación";
+        b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>';
+        L.DomEvent.disableClickPropagation(b);
+        L.DomEvent.on(b, "click", function () { centrarEnMi(true); });
+        yo.boton = b;
+        return b;
+      }
+    });
+    new Ctl().addTo(m);
+    m.on("dragstart", function () { if (yo.siguiendo) { yo.siguiendo = false; pintarBotonYo(); } });
+  }
+  function pintarBotonYo() {
+    if (!yo.boton) return;
+    yo.boton.classList.toggle("activo", !!yo.pos);
+    yo.boton.classList.toggle("siguiendo", !!yo.siguiendo);
+    yo.boton.classList.toggle("buscando", !!yo.watch && !yo.pos);
+  }
+  function empezarSeguir() {
+    if (yo.watch != null || !("geolocation" in navigator)) return;
+    yo.watch = navigator.geolocation.watchPosition(nuevaPosicion, errorPosicion, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    pintarBotonYo();
+  }
+  function pararSeguir() {
+    if (yo.watch != null) navigator.geolocation.clearWatch(yo.watch);
+    yo.watch = null;
+    pintarBotonYo();
+  }
+  function centrarEnMi(desdeBoton) {
+    if (!("geolocation" in navigator)) { (CR.toast || aviso)("Este navegador no entrega ubicación."); return; }
+    yo.pedido = true;
+    yo.siguiendo = true;
+    if (yo.pos && mapa) mapa.setView([yo.pos.lat, yo.pos.lon], Math.max(mapa.getZoom(), 14), { animate: true });
+    else if (desdeBoton && CR.toast) CR.toast("Buscando tu ubicación…");
+    empezarSeguir();
+    pintarBotonYo();
+  }
+  CR.centrarEnMi = centrarEnMi;
+  function nuevaPosicion(pos) {
+    var primera = !yo.pos;
+    yo.pos = { lat: pos.coords.latitude, lon: pos.coords.longitude, precision: pos.coords.accuracy || 0 };
+    if (!mapa) return;
+    var ll = [yo.pos.lat, yo.pos.lon];
+    if (!yo.marca) {
+      yo.marca = L.marker(ll, { icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11], html: '<div class="yo-punto"><i></i></div>' }),
+        keyboard: false, interactive: false, zIndexOffset: 1000 }).addTo(mapa);
+      yo.circulo = L.circle(ll, { radius: yo.pos.precision, className: "yo-precision", interactive: false, weight: 1 }).addTo(mapa);
+    } else { yo.marca.setLatLng(ll); yo.circulo.setLatLng(ll); }
+    yo.circulo.setRadius(Math.min(yo.pos.precision, 3000));
+    if (yo.siguiendo && yo.pedido) mapa.setView(ll, primera ? Math.max(mapa.getZoom(), 14) : mapa.getZoom(), { animate: !primera });
+    if (primera) avisarRegion();
+    pintarBotonYo();
+  }
+  function errorPosicion(err) {
+    pararSeguir();
+    if (!yo.pedido) return;  // ubicación automática: si falla, no molestamos
+    yo.pedido = false; yo.siguiendo = false; pintarBotonYo();
+    (CR.toast || aviso)(err && err.code === 1
+      ? "Para verte en el mapa, permite la ubicación para este sitio en los ajustes del navegador."
+      : "No pudimos obtener tu ubicación. Revisa que el GPS esté activo.");
+  }
+  // Si estás en otra región abierta, ofrecemos cambiarla (nunca se cambia sola).
+  function avisarRegion() {
+    var aqui = regionDe(yo.pos.lat, yo.pos.lon);
+    if (!aqui || aqui.slug === CR.regionActual) return;
+    var v = $("vista-mapa");
+    if (yo.avisoRegion) yo.avisoRegion.remove();
+    var abierta = CR.desbloqueada(aqui.slug);
+    yo.avisoRegion = el("div", { clase: "aviso-region" }, [
+      el("span", {}, ["Estás en ", el("b", { texto: aqui.nombre })]),
+      el("button", { type: "button", clase: "boton primario", texto: abierta ? "Ver " + aqui.nombre : "Ver región",
+        onclick: function () { yo.avisoRegion.remove(); yo.avisoRegion = null; if (abierta) CR.cargarRegion(aqui.slug).then(function () { if (yo.pos) mapa.setView([yo.pos.lat, yo.pos.lon], 12); }); else CR.vistaPrevia(aqui); } }),
+      el("button", { type: "button", clase: "x", "aria-label": "Cerrar", texto: "×", onclick: function () { yo.avisoRegion.remove(); yo.avisoRegion = null; } })
+    ]);
+    v.appendChild(yo.avisoRegion);
+  }
+  // Al abrir el mapa: si el permiso ya estaba dado, mostramos tu punto sin preguntar ni mover el mapa.
+  function ubicacionAlAbrirMapa() {
+    if (yo.pedido) { empezarSeguir(); return; }
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: "geolocation" }).then(function (st) { if (st.state === "granted") empezarSeguir(); }).catch(function () {});
+    }
+  }
+  document.addEventListener("cr:vista", function (e) {
+    if (e.detail.vista === "mapa") ubicacionAlAbrirMapa(); else { pararSeguir(); cerrarTarjeta(); }
+  });
+  document.addEventListener("cr:region", function () { cerrarTarjeta(); yo.siguiendo = false; pintarBotonYo(); if (yo.avisoRegion) { yo.avisoRegion.remove(); yo.avisoRegion = null; } });
 
   // ---------- cerca de mí ----------
   function puntosCargados(clave) {
