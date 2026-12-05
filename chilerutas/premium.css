@@ -434,3 +434,13 @@ body.en-app .barra { box-shadow: 0 1px 0 rgba(201, 164, 92, .38); }
 .tm-acciones .boton { flex: 1 1 auto; justify-content: center; text-align: center; padding: 11px 12px; }
 .tm-acciones .boton.primario { flex: 1 1 100%; }
 .vista-mapa.con-tarjeta .leaflet-bottom, .vista-mapa.con-tarjeta .aviso-region { opacity: 0; pointer-events: none; }
+
+/* Ficha y tarjetas siempre dentro del ancho de la pantalla (05-12: el aviso largo empujaba la ficha hacia el lado) */
+.hoja { overflow-x: hidden; overscroll-behavior: contain; box-sizing: border-box; width: 100%; }
+#hoja-contenido, .hoja, .tarjeta-mapa { overflow-wrap: anywhere; }
+#hoja-contenido > * { max-width: 100%; box-sizing: border-box; }
+#hoja-contenido img, #hoja-contenido svg, #hoja-contenido figure, #hoja-contenido .ilustracion { max-width: 100%; }
+.hoja .etiqueta, .tarjeta-mapa .etiqueta, .tarjeta .etiqueta.rev {
+  white-space: normal; display: inline-block; max-width: 100%; line-height: 1.35; border-radius: 12px; padding: 5px 10px;
+}
+.hoja .acciones > *, .hoja .tm-acciones > * { min-width: 0; }
