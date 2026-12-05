@@ -161,7 +161,13 @@
           el("p", {}, [el("b", { texto: "Venta muy pronto." }), " Mientras tanto, pídelo por mensaje a @chilerutas.cl."]),
           el("a", { clase: "boton secundario", href: "https://ig.me/m/chilerutas.cl", target: "_blank", rel: "noopener", texto: "Escribir a @chilerutas.cl" })
         ]);
-    var nodos = [
+    var nodos = CR.enPlay ? [
+      // App de Google Play: sin precios ni enlaces de compra externos; solo se canjea un código ya obtenido.
+      el("h2", { id: "hoja-titulo", texto: "Pase Chile Rutas" }),
+      el("p", { texto: "Ingresa el código de tu Pase para abrir las 16 regiones en este teléfono." }),
+      form,
+      el("p", { clase: "nota", texto: "Sin cuentas ni contraseñas: el código se guarda solo en este teléfono." })
+    ] : [
       el("h2", { id: "hoja-titulo", texto: "Pase Chile Rutas" }),
       el("p", { texto: "Desbloquea las 16 regiones de Chile, con Mi ruta, fichas que se escuchan, uso sin conexión y descuentos en comercios de la red." }),
       el("p", { clase: "precio" }, [el("b", { texto: "$2.990 al año" }), " para los primeros 500 socios fundadores. Después, $7.990 al año."]),

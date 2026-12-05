@@ -105,7 +105,7 @@
 
   function pintar() {
     var actual = document.getElementById("tarjeta-instalar");
-    var mostrar = !enApp() && !document.body.classList.contains("instalada") && descartadaHace() > DIAS_NO
+    var mostrar = !enApp() && !CR.enPlay && !document.body.classList.contains("instalada") && descartadaHace() > DIAS_NO
       && (aviso || esIOS || /Android/.test(ua));
     if (!mostrar) { if (actual) actual.remove(); return; }
     if (actual) return;

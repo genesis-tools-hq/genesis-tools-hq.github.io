@@ -112,6 +112,10 @@ h1 { font-size: 1.85rem; }
   box-shadow: 0 10px 24px -10px rgba(201, 164, 92, .8), inset 0 1px 0 rgba(255, 255, 255, .45);
 }
 .pase-activo-txt { display: none; }
+/* App de Google Play (html.en-play): sin precios ni compra externa; solo canje de código. */
+.solo-play { display: none; }
+.en-play .solo-play { display: block; }
+.en-play .solo-web { display: none !important; }
 body.con-pase .tarjeta.pase .precio, body.con-pase .tarjeta.pase > div > p:not(.antetitulo):not(.pase-activo-txt) { display: none; }
 body.con-pase .tarjeta.pase .pase-activo-txt { display: block; color: var(--oro-claro); font-weight: 600; }
 

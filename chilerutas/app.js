@@ -9,6 +9,16 @@
   var CR = window.CR = window.CR || {};
   CR.modulos = CR.modulos || [];
   CR.version = "1.0.0";
+  // App de Google Play (TWA): se abre con ?app=android o con referrer android-app://. Dentro de ella no se muestran
+  // precios ni enlaces de compra externos (política de pagos de Google Play); solo se ingresa un código ya obtenido.
+  // Se guarda en sessionStorage, no en localStorage: Chrome comparte almacenamiento entre la app y el navegador.
+  CR.enPlay = (function () {
+    try {
+      if (/[?&]app=android(&|$)/.test(location.search) || /^android-app:\/\/cl\.chilerutas\.app/.test(document.referrer || "")) sessionStorage.setItem("cr_play", "1");
+      return sessionStorage.getItem("cr_play") === "1";
+    } catch (e) { return false; }
+  })();
+  if (CR.enPlay) document.documentElement.classList.add("en-play");
   CR.regiones = [];          // índice de cr_regiones.json
   CR.indice = null;
   CR.datos = {};             // slug -> datos de la región cargada
@@ -116,6 +126,11 @@
 
   CR.avisoPase = function () {
     if (CR.acceso && typeof CR.acceso.pedirCodigo === "function") return CR.acceso.pedirCodigo();
+    if (CR.enPlay) return CR.abrirHoja([
+      el("h2", { id: "hoja-titulo", texto: "Pase Chile Rutas" }),
+      el("p", { texto: "Esta región se abre con un código del Pase. Mientras tanto, Los Ríos es gratis y completo." }),
+      el("button", { clase: "boton primario", type: "button", texto: "Seguir en Los Ríos", onclick: function () { CR.cerrarHoja(); CR.cargarRegion(CR.indice.region_gratis); location.hash = "#mapa"; } })
+    ]);
     CR.abrirHoja([
       el("h2", { id: "hoja-titulo", texto: "Pase Chile Rutas" }),
       el("p", { texto: "Desbloquea las 16 regiones, Mi ruta, fichas con audio, uso sin conexión y descuentos en comercios de la red." }),
