@@ -84,10 +84,10 @@
     var a = ciudadCercana(v, desde), b = ciudadCercana(v, hasta);
     if (a && b && a.c.n !== b.c.n) {
       var r = CR.calcularViaje(v, a.c.n, b.c.n, { rend: 12, precio: 0, ida: false });
-      if (r) { var extra = (a.d + b.d) * 1.35; return { km: r.km + extra, min: r.min + extra / 50 * 60, real: true }; }
+      if (r) { var extra = (a.d + b.d) * 1.35; return { km: r.km + extra, min: r.min + extra / 50 * 60, real: true, peajes: r.peajes, plazas: r.plazas.length }; }
     }
     var k = km(desde, hasta) * 1.35;
-    return { km: k, min: k / 60 * 60, real: false };
+    return { km: k, min: k / 60 * 60, real: false, peajes: 0, plazas: 0 };
   }
   function nombreBase(p) {
     var e = CR.llegar && CR.llegar.estimacion ? CR.llegar.estimacion(p) : null;
@@ -98,13 +98,14 @@
     var ints = {}; opc.intereses.forEach(function (i) { ints[i] = true; });
     if (!opc.intereses.length || (!ints.pesca && !ints.trekking && !ints.naturaleza && !ints.familiar)) ints.naturaleza = true;
     var rnd = azar(opc.semilla), origen = v.ciudades.filter(function (c) { return c.n === opc.origen; })[0] || v.ciudades[0];
-    var dest = [], pesca = [], trek = [], camp = [], aloj = [], comida = [];
+    var dest = [], pesca = [], trek = [], camp = [], aloj = [], comida = [], benc = [];
     datos.forEach(function (d) {
       (d.destinos || []).forEach(function (p) { if (conCoord(p)) dest.push({ p: p, s: puntaje(p, ints, rnd), capa: "destinos" }); });
       (d.pesca || []).forEach(function (p) { if (conCoord(p) && !sinNombre(p)) pesca.push({ p: p, s: (tieneFoto(p) ? 3 : 0) + (/slipway/.test(p.tipo) ? -1 : 1) + rnd(), capa: "pesca" }); });
       (d.trekking || []).forEach(function (p) { if (conCoord(p) && !sinNombre(p)) trek.push({ p: p, s: ((p.detalle || {}).largo_km ? 2 : 0) + rnd(), capa: "trekking" }); });
       (d.camping || []).forEach(function (p) { if (conCoord(p) && !sinNombre(p)) camp.push(p); });
       (d.alojamiento || []).forEach(function (p) { if (conCoord(p) && !sinNombre(p)) aloj.push(p); });
+      (d.bencineras || []).forEach(function (p) { if (conCoord(p)) benc.push(p); });
       (d.comida || []).forEach(function (p) { if (conCoord(p) && !sinNombre(p) && /restaurant|cafe|comida/.test(String(p.tipo))) comida.push(p); });
     });
     dest.sort(function (a, b) { return b.s - a.s; });
@@ -148,21 +149,34 @@
       var lista = ints.camping ? camp : aloj;
       var cand = lista.filter(function (p) { return km(p, centro) <= 25; }).map(function (p) {
         var det = p.detalle || {}, wa = CR.fichas && CR.fichas.enlaceWhatsApp ? CR.fichas.enlaceWhatsApp(p, det) : null;
-        var s = (wa ? 3 : 0) + (det.telefono || p.sitio_web ? 1 : 0) - km(p, centro) / 8;
+        var s = (wa ? 3 : 0) + (det.telefono || p.sitio_web ? 1 : 0) - km(p, centro) / 8 + (CR.convenio && CR.convenio(p) ? 6 : 0);
         if (ints.familiar && /hotel|chalet|apartment|cabin|cabaña/i.test(String(p.tipo) + " " + p.nombre)) s += 2;
         return { p: p, s: s };
       }).sort(function (a, b) { return b.s - a.s; });
       return { capa: ints.camping ? "camping" : "alojamiento", lista: cand.slice(0, 3).map(function (x) { return x.p; }), total: cand.length };
     }
 
-    var dias = [], ya = {}, totalKm = ida.km + vuelta.km, n = 1;
-    if (largaIda) dias.push({ n: n++, titulo: "Viaje a " + orden[0].nombre, tramo: { desde: origen.n, hasta: orden[0].nombre, t: ida }, paradas: [], noche: dormir(orden[0].centro) });
+    // Bencinera más cercana a un punto (solo datos de regiones abiertas; si no hay a menos de 40 km, se avisa).
+    function bencina(punto) {
+      var m = null;
+      benc.forEach(function (p) { var d = km(p, punto); if (!m || d < m.d) m = { p: p, d: d }; });
+      return m && m.d <= 40 ? m : { p: null, d: m ? m.d : null };
+    }
+    // Comercios con convenio real (datos/cr_convenios.json) a menos de 12 km de las paradas o de la base del día.
+    function descuentos(puntos) {
+      return (CR.convenios || []).filter(function (c) {
+        return c && c.descuento > 0 && typeof c.lat === "number" && puntos.some(function (q) { return km(q, c) <= 12; });
+      });
+    }
+    var dias = [], ya = {}, totalKm = ida.km + vuelta.km, peajes = (ida.peajes || 0) + (vuelta.peajes || 0), n = 1;
+    if (largaIda) dias.push({ n: n++, titulo: "Viaje a " + orden[0].nombre, tramo: { desde: origen.n, hasta: orden[0].nombre, t: ida }, paradas: [], noche: dormir(orden[0].centro), bencina: bencina(orden[0].centro) });
     orden.forEach(function (b, bi) {
       var noche = dormir(b.centro);
       for (var i = 0; i < b.dias; i++) {
         var dia = { n: n++, titulo: b.nombre + " y alrededores", paradas: [], noche: noche, mismaBase: i > 0 || (bi === 0 && largaIda) };
         if (i === 0 && bi === 0 && !largaIda) dia.tramo = { desde: origen.n, hasta: b.nombre, t: ida };
-        if (i === 0 && bi > 0) { var t = tramo(v, orden[bi - 1].centro, b.centro); totalKm += t.km; dia.tramo = { desde: orden[bi - 1].nombre, hasta: b.nombre, t: t }; }
+        if (i === 0) dia.bencina = bencina(b.centro);
+        if (i === 0 && bi > 0) { var t = tramo(v, orden[bi - 1].centro, b.centro); totalKm += t.km; peajes += t.peajes || 0; dia.tramo = { desde: orden[bi - 1].nombre, hasta: b.nombre, t: t }; }
         var cupo = dia.tramo && dia.tramo.t.min > 150 ? 1 : (ints.familiar ? 2 : 3);
         var semilla = cercanos(b.miembros, b.centro, 60, 1, ya)[0];
         if (semilla) {
@@ -174,16 +188,20 @@
         if (ints.trekking && (i % 2 === 1 || !dia.paradas.length || b.dias === 1)) cercanos(trek, ref, 35, 1, ya).forEach(function (x) { usar(ya, x.p); dia.paradas.push(x); });
         if (ints.gastronomia) {
           var co = comida.filter(function (p) { return !usado(ya, p) && km(p, ref) <= 15; }).sort(function (a, c) {
-            var da = (a.detalle || {}).cocina ? -3 : 0, dc = (c.detalle || {}).cocina ? -3 : 0; return (km(a, ref) + da) - (km(c, ref) + dc); })[0];
+            var da = ((a.detalle || {}).cocina ? -3 : 0) - (CR.convenio && CR.convenio(a) ? 8 : 0), dc = ((c.detalle || {}).cocina ? -3 : 0) - (CR.convenio && CR.convenio(c) ? 8 : 0); return (km(a, ref) + da) - (km(c, ref) + dc); })[0];
           if (co) { usar(ya, co); dia.comida = co; }
         }
         if (!dia.paradas.length) dia.libre = true;
+        var vistos = {};
+        dia.descuentos = descuentos([b.centro].concat(dia.paradas.map(function (x) { return x.p; }), dia.comida ? [dia.comida] : []))
+          .filter(function (c) { if (vistos[c.nombre]) return false; vistos[c.nombre] = 1; return true; });
         dias.push(dia);
       }
     });
     if (largaVuelta) dias.push({ n: n++, titulo: "Regreso a " + origen.n, tramo: { desde: orden[orden.length - 1].nombre, hasta: origen.n, t: vuelta }, paradas: [] });
     else if (dias.length) dias[dias.length - 1].regreso = { desde: orden[orden.length - 1].nombre, hasta: origen.n, t: vuelta };
-    return { dias: dias, bases: orden, totalKm: totalKm, origen: origen, ints: ints, pescaReglas: datos.some(function (d) { return (d.pesca_reglas || []).length; }) };
+    var conDesc = {}; dias.forEach(function (d) { (d.descuentos || []).forEach(function (c) { conDesc[c.nombre] = c; }); });
+    return { dias: dias, bases: orden, totalKm: totalKm, peajes: peajes, noches: Math.max(0, dias.length - 1), descuentos: Object.keys(conDesc).map(function (k) { return conDesc[k]; }), origen: origen, ints: ints, pescaReglas: datos.some(function (d) { return (d.pesca_reglas || []).length; }) };
   }
 
   // ---------- pantalla ----------
@@ -221,6 +239,9 @@
       el("p", { clase: "antetitulo", texto: "Tu itinerario" }),
       el("h2", { texto: plan.dias.length + " días por " + zona.n }),
       el("p", { texto: "Desde " + plan.origen.n + " · bases en " + plan.bases.map(function (b) { return b.nombre; }).join(", ") + " · ~" + fmtKm(plan.totalKm) + " en auto (ida, vuelta y traslados)." }),
+      el("p", { clase: "plan-desc-resumen", texto: plan.descuentos.length
+        ? plan.descuentos.length + (plan.descuentos.length === 1 ? " comercio" : " comercios") + " con descuento para socios en tu recorrido."
+        : "Comercios con descuento en tu recorrido: aún ninguno. Aparecerán aquí a medida que se sumen a la red." }),
       faltan.length ? el("p", { clase: "plan-pase" }, [el("span", { texto: "Con el Pase, este plan también recorre " + faltan.map(function (s) { return (CR.region(s) || {}).nombre || s; }).join(" y ") + ". " }),
         el("button", { clase: "enlace", type: "button", texto: "Ver el Pase", onclick: function () { CR.avisoPase(); } })]) : null
     ]));
@@ -235,9 +256,17 @@
         hijos.push(el("p", { clase: "plan-noche-t", texto: d.noche.capa === "camping" ? "Dónde acampar" : "Dónde dormir" }));
         hijos.push(filaParada({ p: d.noche.lista[0], capa: d.noche.capa }, (d.noche.total > 1 ? "+" + (d.noche.total - 1) + " opciones cerca" : "")));
       }
+      if (d.bencina) {
+        if (d.bencina.p) hijos.push(filaParada({ p: d.bencina.p, capa: "bencineras" }, "Bencinera · a " + CR.util.fmtKm(d.bencina.d) + " de la base"));
+        else hijos.push(el("p", { clase: "plan-aviso", texto: "Ojo: no tenemos bencineras registradas a menos de 40 km de esta base. Llena el estanque antes de llegar." }));
+      }
+      (d.descuentos || []).forEach(function (c) {
+        hijos.push(el("p", { clase: "plan-desc" }, [el("span", { clase: "plan-desc-pct", texto: c.descuento + "%" }), el("span", { texto: "Descuento socio en " + c.nombre + (c.detalle ? " · " + c.detalle : "") })]));
+      });
       if (d.regreso) hijos.push(lineaTramo(d.regreso, "Regreso: "));
       res.appendChild(el("section", { clase: "plan-dia" }, hijos));
     });
+    res.appendChild(presupuesto(plan));
     var paradas = []; plan.dias.forEach(function (d) { d.paradas.forEach(function (x) { paradas.push(x); }); });
     res.appendChild(el("div", { clase: "plan-acciones" }, [
       el("button", { clase: "boton primario ancho", type: "button", texto: "Guardar paradas en Mi ruta", onclick: function () {
@@ -251,6 +280,48 @@
     ]));
     if (plan.ints.pesca) res.appendChild(el("p", { clase: "nota", texto: "Pesca: confirma la temporada, las vedas y el acceso en cada ficha y en Sernapesca antes de pescar." }));
     res.appendChild(el("p", { clase: "nota", texto: "Itinerario sugerido con datos de OpenStreetMap, Wikipedia y Wikimedia Commons. Distancias por camino entre ciudades (OSRM) más acercamientos estimados. Confirma horarios, accesos y reservas antes de ir." }));
+  }
+
+  // ---------- presupuesto estimado ----------
+  // Combustible y peajes: kilómetros del plan y tarifas troncales de la Ruta 5 (cr_viajes.json, tablas MOP 2026).
+  // Alojamiento y comida: no hay tarifas reales en los datos, así que son supuestos editables y se rotulan así.
+  var gasto = { personas: 2, rend: 12, precio: 1540, noche: 45000, comida: 15000 };
+  try {
+    var gv = JSON.parse(localStorage.getItem("cr_viaje") || "null"); if (gv) { if (gv.rend) gasto.rend = gv.rend; if (gv.precio) gasto.precio = gv.precio; }
+    var gp = JSON.parse(localStorage.getItem("cr_plan_gasto") || "null"); if (gp) Object.keys(gasto).forEach(function (k) { if (gp[k] > 0) gasto[k] = gp[k]; });
+  } catch (e) { /* sin almacenamiento */ }
+  function pesos(n) { return "$" + Math.round(n).toLocaleString("es-CL"); }
+  CR.presupuestoPlan = function (plan, g) {
+    var litros = plan.totalKm / Math.max(1, g.rend), comb = litros * g.precio, aloj = plan.noches * g.noche, com = plan.dias.length * g.comida * g.personas;
+    var prom = plan.descuentos.length ? plan.descuentos.reduce(function (s, c) { return s + c.descuento; }, 0) / plan.descuentos.length : 0;
+    var total = comb + plan.peajes + aloj + com;
+    return { litros: litros, comb: comb, peajes: plan.peajes, aloj: aloj, comida: com, total: total, porPersona: total / Math.max(1, g.personas), promDesc: prom };
+  };
+  function presupuesto(plan) {
+    var caja = el("section", { clase: "plan-presupuesto", "aria-labelledby": "plan-pres-t" });
+    var tabla = el("div", { clase: "plan-pres-tabla", "aria-live": "polite" });
+    function campo(k, txt, paso) {
+      var i = el("input", { type: "number", inputmode: "numeric", min: "0", step: paso, value: String(gasto[k]) });
+      i.addEventListener("input", function () { gasto[k] = Math.max(0, Number(i.value) || 0); try { localStorage.setItem("cr_plan_gasto", JSON.stringify(gasto)); } catch (e) { /* nada */ } calc(); });
+      return el("label", {}, [el("span", { texto: txt }), i]);
+    }
+    function fila(a, b, c) { return el("div", { clase: "plan-pres-fila" }, [el("span", {}, [a, c ? el("small", { texto: c }) : null]), el("b", { texto: b })]); }
+    function calc() {
+      var r = CR.presupuestoPlan(plan, gasto);
+      tabla.textContent = "";
+      tabla.appendChild(fila("Bencina", pesos(r.comb), Math.round(plan.totalKm).toLocaleString("es-CL") + " km · " + Math.round(r.litros) + " l a " + pesos(gasto.precio) + "/l"));
+      tabla.appendChild(fila("Peajes Ruta 5", pesos(r.peajes), "plazas troncales, tarifas 2026; sin TAG urbano"));
+      tabla.appendChild(fila("Alojamiento", pesos(r.aloj), plan.noches + " noches × " + pesos(gasto.noche) + " (supuesto)"));
+      tabla.appendChild(fila("Comida", pesos(r.comida), plan.dias.length + " días × " + gasto.personas + " pers. × " + pesos(gasto.comida) + " (supuesto)"));
+      tabla.appendChild(el("div", { clase: "plan-pres-total" }, [el("span", { texto: "Total estimado" }), el("b", { texto: pesos(r.total) })]));
+      tabla.appendChild(el("p", { clase: "nota", texto: pesos(r.porPersona) + " por persona." + (r.promDesc ? " Con los descuentos de socio de tu ruta (promedio " + Math.round(r.promDesc) + "%) podrías gastar menos en alojamiento y comida." : "") }));
+    }
+    caja.appendChild(el("h3", { id: "plan-pres-t", texto: "Presupuesto estimado" }));
+    caja.appendChild(el("div", { clase: "plan-pres-campos" }, [campo("personas", "Personas", "1"), campo("rend", "Rendimiento (km/l)", "0.5"), campo("precio", "Bencina ($/l)", "10"), campo("noche", "Alojamiento por noche ($)", "1000"), campo("comida", "Comida por persona al día ($)", "1000")]));
+    caja.appendChild(tabla);
+    caja.appendChild(el("p", { clase: "nota", texto: "Bencina y peajes salen de los kilómetros del plan. Alojamiento y comida son supuestos editables, no tarifas reales: ajústalos a lo que esperas gastar." }));
+    calc();
+    return caja;
   }
 
   var resultado = null;

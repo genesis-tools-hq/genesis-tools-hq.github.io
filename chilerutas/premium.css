@@ -353,3 +353,17 @@ body.en-app .barra { box-shadow: 0 1px 0 rgba(201, 164, 92, .38); }
 .plan-parada-txt span { font-size: .78rem; color: var(--tinta2); }
 .plan-noche-t { margin: 6px 0 0; font-size: .72rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--oro); }
 .plan-acciones { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 8px; }
+.plan-aviso { margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; background: rgba(200, 69, 58, .1); color: var(--tinta); font-size: .82rem; }
+.plan-desc { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; padding: 8px 10px; border-radius: 14px; background: rgba(201, 164, 92, .16); font-size: .85rem; font-weight: 600; }
+.plan-desc-pct { flex: none; padding: 4px 8px; border-radius: 10px; background: #C9A45C; color: #16222A; font-weight: 800; }
+.plan-desc-resumen { margin-top: 8px !important; font-size: .85rem; }
+.plan-presupuesto { margin: 14px 0 0; padding: 16px; border-radius: 22px; background: var(--superficie); border: 1px solid rgba(201, 164, 92, .45); box-shadow: var(--sombra); }
+.plan-presupuesto h3 { margin: 0 0 10px; font-family: var(--serif); font-weight: 600; font-size: 1.25rem; }
+.plan-pres-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.plan-pres-campos label { display: flex; flex-direction: column; gap: 3px; font-size: .74rem; color: var(--tinta2); min-width: 0; }
+.plan-pres-campos input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--borde); background: var(--superficie); color: var(--tinta); }
+.plan-pres-fila { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--borde); }
+.plan-pres-fila span { display: flex; flex-direction: column; font-weight: 600; }
+.plan-pres-fila small { font-weight: 400; font-size: .74rem; color: var(--tinta2); }
+.plan-pres-total { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0 2px; border-top: 2px solid var(--tinta); }
+.plan-pres-total b { font-family: var(--serif); font-size: 1.7rem; font-weight: 600; color: var(--verde2); }
