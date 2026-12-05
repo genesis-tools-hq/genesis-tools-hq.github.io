@@ -227,8 +227,12 @@
     { titulo: "Volcanes, glaciares y salares", ico: "🌋", capa: "destinos", tipos: /volcan|glaciar|salar/ },
     { titulo: "Miradores", ico: "🔭", capa: "destinos", tipos: /mirador/ },
     { titulo: "Playas y costa", ico: "🌊", capa: "destinos", tipos: /playa|faro|costa|caleta/ },
-    { titulo: "Parques y reservas", ico: "🌲", capa: "destinos", tipos: /parque|reserva|monumento_natural/ },
-    { titulo: "Historia y museos", ico: "🏛️", capa: "destinos", tipos: /fuerte|museo/ },
+    { titulo: "Lagos y lagunas", ico: "lago", capa: "destinos", tipos: /^(lago|laguna|embalse)$/ },
+    { titulo: "Centros de esquí y nieve", ico: "esqui", capa: "destinos", tipos: /^centro_esqui$/ },
+    { titulo: "Parques y reservas", ico: "🌲", capa: "destinos", tipos: /^(parque_nacional|parque|reserva|monumento_natural|santuario|area_protegida|jardin_botanico)$/ },
+    { titulo: "Zoológicos, acuarios y entretención", ico: "zoo", capa: "destinos", tipos: /^(zoologico|acuario|parque_entretenciones|parque_acuatico)$/ },
+    { titulo: "Historia y museos", ico: "🏛️", capa: "destinos", tipos: /fuerte|museo|castillo|iglesia|observatorio/ },
+    { titulo: "Sitios arqueológicos", ico: "🏛️", capa: "destinos", tipos: /sitio_arqueologico|ruinas|naufragio|mina_historica/ },
     { titulo: "Cabañas y hoteles con WhatsApp", ico: "🛏️", capa: "alojamiento", whatsapp: true },
     { titulo: "Campings con WhatsApp", ico: "⛺", capa: "camping", whatsapp: true }
   ];

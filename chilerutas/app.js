@@ -52,7 +52,13 @@
     cascada: "Cascada", volcan: "Volcán", termas: "Termas", playa: "Playa", parque_nacional: "Parque nacional",
     reserva: "Reserva natural", monumento_natural: "Monumento natural", glaciar: "Glaciar", geiser: "Géiser",
     mirador: "Mirador", faro: "Faro", fuerte: "Fuerte histórico", museo: "Museo", salar: "Salar",
-    sendero: "Sendero de trekking", inicio_sendero: "Inicio de sendero"
+    sendero: "Sendero de trekking", inicio_sendero: "Inicio de sendero",
+    humedal: "Humedal", cueva: "Cueva", dunas: "Dunas", cerro: "Cerro", formacion: "Formación rocosa", centro_esqui: "Centro de esquí",
+    parque_acuatico: "Parque acuático", observatorio: "Observatorio astronómico", vina: "Viña", santuario: "Santuario de la naturaleza",
+    area_protegida: "Área protegida", jardin_botanico: "Jardín botánico", sitio_arqueologico: "Sitio arqueológico", castillo: "Castillo",
+    ruinas: "Ruinas", naufragio: "Naufragio", mina_historica: "Mina histórica", iglesia: "Iglesia patrimonial", zoologico: "Zoológico",
+    acuario: "Acuario", parque_entretenciones: "Parque de entretenciones", plaza: "Plaza", parque: "Parque", isla: "Isla",
+    atractivo: "Atractivo turístico"
   };
 
   // ---------- utilidades ----------
@@ -264,7 +270,7 @@
     CAPAS.forEach(function (capa) {
       var col = color(capa);
       var g = L.markerClusterGroup({
-        showCoverageOnHover: false, maxClusterRadius: capa.clave === "destinos" ? 40 : 70, spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false, chunkedLoading: true, maxClusterRadius: capa.clave === "destinos" ? 40 : 70, spiderfyOnMaxZoom: true,
         iconCreateFunction: function (cl) {
           var n = cl.getChildCount(), t = n < 10 ? 28 : n < 100 ? 32 : 36;
           return L.divIcon({ className: "", iconSize: [t, t], html: '<div class="grupo2" style="--color:' + col + ";--t:" + t + 'px">' + n + "</div>" });

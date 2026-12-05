@@ -28,7 +28,10 @@
     if (/fuel|bencin/.test(t)) return "bencina";
     if (/fish|pesca/.test(t)) return "pesca";
     if (/cascad|salto/.test(t)) return "cascada";
-    if (/lago|laguna/.test(t)) return "lago";
+    if (/lago|laguna|embalse|humedal/.test(t)) return "lago";
+    if (/cerro|esqui/.test(t)) return "volcan";
+    if (/isla|duna/.test(t)) return "playa";
+    if (/sitio_arq|ruinas|castillo|iglesia|naufrag|mina_hist|observ|plaza|vina|atractivo/.test(t)) return "historia";
     if (/r[ií]o/.test(t)) return "rio";
     if (/playa|costa|caleta/.test(t)) return "playa";
     if (/volc/.test(t)) return "volcan";
@@ -132,13 +135,14 @@
     [["temporada", "Temporada"], ["dificultad", "Dificultad"], ["recomendaciones", "Recomendaciones"]].forEach(function (f) {
       var v = texto(p[f[0]]); if (!sinDato(v)) filas.push({ campo: f[0], titulo: f[1], valor: v });
     });
+    if (p.horario) filas.push({ campo: "horario", titulo: "Horario (según OpenStreetMap; confírmalo)", valor: horarioES(p.horario) });
     var precio = texto(p.precio_entrada), det = (p.fuentes_detalle || {}).precio_entrada;
     var pista = sinDato(precio) && typeof precio === "string" ? (precio.match(/\(([^)]+)\)/) || [])[1] : null;
     filas.push({ campo: "precio_entrada", titulo: "Entrada", valor: sinDato(precio) ? "Sin dato confirmado: " + (pista || "consulta antes de ir") + "." : precio,
       fuente: det && CR.util.https(det.fuente) ? det.fuente : null, fecha: det && det.fecha_consulta });
     var b = masCercano(p, "bencineras"), c = masCercano(p, "camping");
     var al = cercanoDistinto(p, "alojamiento", 30), co = cercanoDistinto(p, "comida", 30);
-    var fuentes = (p.fuentes || []).map(CR.util.https).filter(Boolean);
+    var fuentes = [p.web].concat(p.fuentes || []).map(CR.util.https).filter(function (u, i, a) { return u && a.indexOf(u) === i; });
     var sub = [CR.util.etiquetaTipo(p.tipo), sinDato(p.comuna) ? (lugarTexto(p) || null) : p.comuna, reg && reg.nombre].filter(Boolean).join(" · ");
     var hablado = [p.nombre + ".", sub + ".", sinDato(p.resumen) ? "" : texto(p.resumen)];
     if (!sinDato(texto(p.acceso))) hablado.push("Cómo llegar: " + texto(p.acceso));

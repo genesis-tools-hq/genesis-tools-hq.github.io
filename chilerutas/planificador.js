@@ -54,9 +54,9 @@
 
   // ---------- puntaje según intereses ----------
   var RE = {
-    naturaleza: /parque|reserva|cascad|salto|lago|laguna|volc|mirador|playa|bosque|glaciar|termas|r[ií]o|monumento|santuario|paisaje|salar|geiser|isla|valle|duna|humedal/,
-    familiar: /playa|lago|laguna|termas|museo|parque|fuerte|castillo|mirador|cascad|salto/,
-    trekking: /volc|parque|reserva|glaciar|cascad|salto|mirador|sendero/,
+    naturaleza: /parque|reserva|cascad|salto|lago|laguna|volc|mirador|playa|bosque|glaciar|termas|r[ií]o|monumento|santuario|paisaje|salar|geiser|isla|valle|duna|humedal|cerro|cueva|formacion/,
+    familiar: /playa|lago|laguna|termas|museo|parque|fuerte|castillo|mirador|cascad|salto|zoologico|acuario|entretenciones|acuatico|jardin/,
+    trekking: /volc|parque|reserva|glaciar|cascad|salto|mirador|sendero|cerro/,
     pesca: /lago|laguna|r[ií]o|estero|embalse/
   };
   function puntaje(p, ints, rnd) {
@@ -70,6 +70,8 @@
     if (ints.pesca && RE.pesca.test(t)) s += 2;
     if (/^mirador$/.test(p.tipo) && !tieneFoto(p)) s -= 2; // miradores sin foto ni ficha: relleno
     if (sinNombre(p)) s -= 4;
+    // cerros, islas, humedales o parques urbanos sin foto ni resumen: relleno, no paradas de un plan
+    if (/^(cerro|isla|humedal|embalse|area_protegida|plaza|parque|atractivo|formacion)$/.test(p.tipo) && !tieneFoto(p) && !(typeof p.resumen === "string" && p.resumen.length > 60)) s -= 3;
     return s + rnd() * 1.5;
   }
 
