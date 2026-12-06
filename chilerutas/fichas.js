@@ -17,7 +17,7 @@
   };
   PALETAS.camping = ["#1E5B43", "#E39A2D", "#E4F1DE"]; PALETAS.bencina = ["#3A4A5A", "#C8453A", "#E6EAEE"];
   PALETAS.pesca = ["#1C4E6E", "#3B8FC4", "#D6EEF7"];
-  PALETAS.alojamiento = ["#5A3A4E", "#B5487A", "#F4E3EA"]; PALETAS.comida = ["#4E3B12", "#C9962E", "#F6EBD2"];
+  PALETAS.alojamiento = ["#5A3A4E", "#B5487A", "#F4E3EA"]; PALETAS.tienda = ["#2E4A3E", "#C9962E", "#EEF1EA"]; PALETAS.comida = ["#4E3B12", "#C9962E", "#F6EBD2"];
   PALETAS.glaciar = ["#2E5E7E", "#8CC7E0", "#EAF6FB"]; PALETAS.trekking = ["#4A3A22", "#7A8F3C", "#EFEAD8"]; PALETAS.historia = ["#4A3B2A", "#A8743A", "#F1E6D6"];
   function claveTipo(t) {
     t = String(t || "").toLowerCase();
@@ -26,6 +26,7 @@
     if (/slipway|aguas/.test(t)) return "pesca";
     if (/camp|caravan/.test(t)) return "camping";
     if (/fuel|bencin/.test(t)) return "bencina";
+    if (/^(outdoor|hunting|servicios|tienda|shop)$/.test(t)) return "tienda";
     if (/fish|pesca/.test(t)) return "pesca";
     if (/cascad|salto/.test(t)) return "cascada";
     if (/lago|laguna|embalse|humedal/.test(t)) return "lago";
@@ -42,22 +43,87 @@
     if (/faro|fuerte|museo/.test(t)) return "historia";
     return "parque";
   }
+  // Ilustración coherente con lo que es el lugar: paisaje solo para la naturaleza. Restoranes, bencineras y tiendas
+  // llevan escena urbana propia (sin montañas); el restorán muestra su tipo de cocina (OSM «cuisine» o el nombre).
+  var COCINAS = [
+    ["asiatica", /sushi|japon|asi[aá]tic|china|chino|corean|tailand|wok|ramen|thai|vietnam/i],
+    ["pizza", /pizz|italian|pasta|trattor/i],
+    ["cafe", /caf[eé]|cafeter|desayun|pastel|helad|crepe|reposter|panader|kuchen|t[eé] /i],
+    ["hamburguesa", /hamburg|burger|s[aá]ndw|sanguch|complet|pollo|kebab|estadounid|fuente de soda|schop/i],
+    ["pescado", /pescad|marisc|caleta|cevich|mar\b|peruan/i],
+    ["parrilla", /parrill|carne|asado|asador|argentin|steak|grill|quincho/i]
+  ];
+  function cocinaDe(p) {
+    var det = p.detalle || {}, txt = [].concat(det.cocina || []).join(" ") + " | " + (p.nombre || "");
+    for (var i = 0; i < COCINAS.length; i++) if (COCINAS[i][1].test(txt)) return COCINAS[i][0];
+    return "plato";
+  }
+  function svgComida(p, c) {
+    var plato = '<ellipse cx="150" cy="132" rx="72" ry="16" fill="#fff"/><ellipse cx="150" cy="130" rx="54" ry="11" fill="#F4F1EA"/>';
+    var tipo = cocinaDe(p), x = "";
+    if (tipo === "asiatica") {
+      [-32, 0, 32].forEach(function (dx) { x += '<circle cx="' + (150 + dx) + '" cy="118" r="14" fill="#1F2A24"/><circle cx="' + (150 + dx) + '" cy="118" r="10" fill="#FFFDF7"/><circle cx="' + (150 + dx) + '" cy="118" r="4.5" fill="#F07A4A"/>'; });
+      x = plato + x + '<path d="M196 146 L262 98 M204 150 L268 104" stroke="#8A5A2B" stroke-width="4" stroke-linecap="round"/>';
+    } else if (tipo === "pizza") {
+      x = plato + '<path d="M112 130 L188 130 L150 84Z" fill="#F2C14E"/><path d="M112 130 Q150 140 188 130" stroke="#C98A3A" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="146" cy="112" r="6" fill="#C8412F"/><circle cx="162" cy="122" r="5.5" fill="#C8412F"/><circle cx="133" cy="124" r="5" fill="#C8412F"/><circle cx="152" cy="98" r="3" fill="#5E8C3A"/>';
+    } else if (tipo === "cafe") {
+      x = '<ellipse cx="150" cy="138" rx="48" ry="10" fill="#fff"/><path d="M122 92 H178 V120 a28 20 0 0 1 -56 0Z" fill="#fff"/><path d="M178 100 q20 0 18 14 q-2 12 -20 10" stroke="#fff" stroke-width="6" fill="none"/>' +
+        '<ellipse cx="150" cy="93" rx="27" ry="5" fill="#7A4A26"/><path d="M138 82 q-6 -10 2 -18 M152 80 q-6 -12 2 -22 M166 82 q-6 -10 2 -18" stroke="#fff" stroke-width="3" fill="none" opacity=".8" stroke-linecap="round"/>';
+    } else if (tipo === "hamburguesa") {
+      x = plato + '<path d="M112 108 a38 26 0 0 1 76 0Z" fill="#D9963F"/><circle cx="138" cy="96" r="1.8" fill="#FFF3D6"/><circle cx="154" cy="92" r="1.8" fill="#FFF3D6"/><circle cx="168" cy="99" r="1.8" fill="#FFF3D6"/>' +
+        '<path d="M108 110 q8 6 14 0 q8 6 14 0 q8 6 14 0 q8 6 14 0 q8 6 14 0 q8 6 14 0" stroke="#6FA544" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<rect x="110" y="113" width="80" height="10" rx="5" fill="#6B3B22"/><path d="M112 125 H188 a6 6 0 0 1 -6 8 H118 a6 6 0 0 1 -6 -8Z" fill="#D9963F"/>';
+    } else if (tipo === "pescado") {
+      x = plato + '<path d="M108 124 q30 -26 64 0 q-34 22 -64 0Z" fill="#9FB7C4"/><path d="M172 124 l20 -12 v24Z" fill="#9FB7C4"/><circle cx="122" cy="121" r="2.5" fill="#1F2A24"/>' +
+        '<path d="M138 116 q4 8 0 16 M150 114 q4 10 0 20" stroke="#7F98A6" stroke-width="2" fill="none"/><path d="M190 136 a12 12 0 0 1 22 -6Z" fill="#F2D64B"/>';
+    } else if (tipo === "parrilla") {
+      x = plato + '<path d="M114 124 q4 -22 36 -22 q34 0 38 18 q2 14 -36 14 q-40 0 -38 -10Z" fill="#8C4A2B"/>' +
+        '<path d="M126 112 L142 128 M142 108 L160 128 M160 106 L176 124" stroke="#5A2A16" stroke-width="3" stroke-linecap="round"/><circle cx="196" cy="126" r="6" fill="#6FA544"/><circle cx="104" cy="128" r="5" fill="#E0B04A"/>';
+    } else {
+      x = plato + '<ellipse cx="150" cy="124" rx="40" ry="10" fill="' + c[1] + '"/><path d="M150 114 a30 16 0 0 1 0 0" fill="none"/>' +
+        '<path d="M66 96 v44 M60 96 v16 q6 6 12 0 v-16" stroke="#4E3B12" stroke-width="4" fill="none"/><path d="M234 96 q10 14 0 28 v16" stroke="#4E3B12" stroke-width="4" fill="none"/>';
+    }
+    // pared cálida, ventana con luz y mesa de madera: un comedor, no un paisaje
+    return '<rect width="300" height="170" fill="' + c[2] + '"/><rect x="22" y="16" width="64" height="58" rx="6" fill="#fff" opacity=".55"/>' +
+      '<path d="M54 16 V74 M22 45 H86" stroke="' + c[2] + '" stroke-width="4"/><path d="M228 0 V22" stroke="' + c[0] + '" stroke-width="2"/>' +
+      '<path d="M210 34 a18 12 0 0 1 36 0Z" fill="' + c[1] + '"/><ellipse cx="228" cy="36" rx="8" ry="3" fill="#FFE7A3"/>' +
+      '<rect y="112" width="300" height="58" fill="#C89B6A"/><rect y="112" width="300" height="5" fill="#A87A4C"/>' + x;
+  }
+  function svgBencina(c) {
+    return '<rect width="300" height="170" fill="' + c[2] + '"/><rect x="40" y="34" width="220" height="16" rx="3" fill="' + c[0] + '"/>' +
+      '<rect x="52" y="50" width="8" height="90" fill="' + c[0] + '" opacity=".7"/><rect x="240" y="50" width="8" height="90" fill="' + c[0] + '" opacity=".7"/>' +
+      '<rect x="128" y="70" width="44" height="70" rx="6" fill="' + c[1] + '"/><rect x="135" y="79" width="30" height="16" rx="3" fill="#fff" opacity=".9"/>' +
+      '<path d="M172 88 h14 v34 a6 6 0 0 0 12 0 v-26" stroke="' + c[0] + '" stroke-width="5" fill="none"/>' +
+      '<rect y="140" width="300" height="30" fill="#6E6E6E"/><path d="M0 156 H300" stroke="#fff" stroke-width="3" stroke-dasharray="18 14"/>';
+  }
+  function svgTienda(c) {
+    return '<rect width="300" height="170" fill="' + c[2] + '"/><rect x="60" y="40" width="180" height="104" fill="#fff" opacity=".85"/>' +
+      '<path d="M54 40 H246 L236 64 H64Z" fill="' + c[1] + '"/><path d="M86 40 L82 64 M118 40 L116 64 M150 40 V64 M182 40 L184 64 M214 40 L218 64" stroke="#fff" stroke-width="6" opacity=".7"/>' +
+      '<rect x="76" y="76" width="70" height="52" rx="3" fill="' + c[2] + '"/><path d="M90 124 L111 90 L132 124Z" fill="' + c[0] + '"/>' +
+      '<rect x="164" y="80" width="56" height="64" rx="3" fill="' + c[0] + '" opacity=".8"/><circle cx="210" cy="114" r="2.5" fill="#fff"/>' +
+      '<rect y="144" width="300" height="26" fill="#BDB6A8"/>';
+  }
   function ilustracion(p) {
-    var k = claveTipo(p.tipo), c = PALETAS[k];
-    var agua = k === "cascada" ? '<path d="M150 30 C146 70 154 100 150 150" stroke="' + c[2] + '" stroke-width="16" fill="none" opacity=".9"/><ellipse cx="150" cy="150" rx="46" ry="8" fill="' + c[2] + '"/>'
-      : (k === "lago" || k === "rio" || k === "playa") ? '<path d="M0 128 Q75 118 150 128 T300 128 V170 H0Z" fill="' + c[1] + '" opacity=".85"/>'
-      : k === "volcan" ? '<path d="M120 52 L180 52 L176 44 L124 44Z" fill="#fff" opacity=".75"/>'
-      : k === "camping" ? '<path d="M96 150 L150 86 L204 150Z" fill="' + c[1] + '"/><path d="M150 86 L136 150 H164Z" fill="#7A4A12" opacity=".55"/><path d="M60 150 L72 118 L84 150Z M224 150 L238 112 L252 150Z" fill="' + c[0] + '"/>'
-      : k === "pesca" ? '<path d="M0 128 Q75 118 150 128 T300 128 V170 H0Z" fill="' + c[1] + '" opacity=".85"/><path d="M196 40 Q232 90 210 128" stroke="#5A3A2E" stroke-width="3" fill="none"/><path d="M118 140 q18 -12 36 0 q-18 12 -36 0z M154 140 l10 -7 v14z" fill="#fff" opacity=".85"/>'
-      : k === "bencina" ? '<rect x="122" y="78" width="46" height="72" rx="6" fill="' + c[1] + '"/><rect x="130" y="88" width="30" height="18" rx="3" fill="#fff" opacity=".85"/><path d="M168 96 h14 v36 a6 6 0 0 0 12 0 v-28" stroke="' + c[0] + '" stroke-width="5" fill="none"/>'
-      : k === "alojamiento" ? '<path d="M104 104 L150 70 L196 104 V150 H104Z" fill="' + c[1] + '"/><path d="M96 108 L150 66 L204 108" stroke="#5A3A2E" stroke-width="7" fill="none" stroke-linejoin="round"/><rect x="138" y="118" width="24" height="32" fill="#5A3A2E" opacity=".75"/><rect x="114" y="112" width="16" height="14" fill="#FFF3C4"/><rect x="170" y="112" width="16" height="14" fill="#FFF3C4"/><path d="M176 70 v-14 h10 v22" fill="#5A3A2E"/>'
-      : k === "comida" ? '<ellipse cx="150" cy="132" rx="58" ry="14" fill="#fff" opacity=".9"/><ellipse cx="150" cy="128" rx="40" ry="9" fill="' + c[1] + '"/><path d="M78 92 v44 M72 92 v16 q6 6 12 0 v-16" stroke="#4E3B12" stroke-width="4" fill="none"/><path d="M222 92 q10 14 0 28 v16" stroke="#4E3B12" stroke-width="4" fill="none"/>' : "";
-    var svg = '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustración de ' + k + '">' +
-      '<rect width="300" height="170" fill="' + c[2] + '"/><circle cx="248" cy="38" r="18" fill="#F2B85C"/>' +
-      '<path d="M0 140 L70 62 L118 112 L170 44 L236 120 L300 76 V170 H0Z" fill="' + c[0] + '"/>' +
-      '<path d="M170 44 L186 62 L176 60 L168 70 L160 58Z" fill="#fff" opacity=".7"/>' + agua +
-      '<path d="M20 170 C80 146 120 156 170 140 S250 128 300 132" stroke="#E39A2D" stroke-width="5" fill="none" stroke-linecap="round"/></svg>';
-    var d = document.createElement("div"); d.className = "ilustracion"; d.innerHTML = svg; // SVG fijo: no incluye datos externos
+    var k = claveTipo(p.tipo), c = PALETAS[k] || PALETAS.parque;
+    var svg = '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustración de ' +
+      (k === "comida" ? "restorán" : k === "tienda" ? "tienda" : k) + '">';
+    if (k === "comida") svg += svgComida(p, c);
+    else if (k === "bencina") svg += svgBencina(c);
+    else if (k === "tienda") svg += svgTienda(c);
+    else {
+      var agua = k === "cascada" ? '<path d="M150 30 C146 70 154 100 150 150" stroke="' + c[2] + '" stroke-width="16" fill="none" opacity=".9"/><ellipse cx="150" cy="150" rx="46" ry="8" fill="' + c[2] + '"/>'
+        : (k === "lago" || k === "rio" || k === "playa") ? '<path d="M0 128 Q75 118 150 128 T300 128 V170 H0Z" fill="' + c[1] + '" opacity=".85"/>'
+        : k === "volcan" ? '<path d="M120 52 L180 52 L176 44 L124 44Z" fill="#fff" opacity=".75"/>'
+        : k === "camping" ? '<path d="M96 150 L150 86 L204 150Z" fill="' + c[1] + '"/><path d="M150 86 L136 150 H164Z" fill="#7A4A12" opacity=".55"/><path d="M60 150 L72 118 L84 150Z M224 150 L238 112 L252 150Z" fill="' + c[0] + '"/>'
+        : k === "pesca" ? '<path d="M0 128 Q75 118 150 128 T300 128 V170 H0Z" fill="' + c[1] + '" opacity=".85"/><path d="M196 40 Q232 90 210 128" stroke="#5A3A2E" stroke-width="3" fill="none"/><path d="M118 140 q18 -12 36 0 q-18 12 -36 0z M154 140 l10 -7 v14z" fill="#fff" opacity=".85"/>'
+        : k === "alojamiento" ? '<path d="M104 104 L150 70 L196 104 V150 H104Z" fill="' + c[1] + '"/><path d="M96 108 L150 66 L204 108" stroke="#5A3A2E" stroke-width="7" fill="none" stroke-linejoin="round"/><rect x="138" y="118" width="24" height="32" fill="#5A3A2E" opacity=".75"/><rect x="114" y="112" width="16" height="14" fill="#FFF3C4"/><rect x="170" y="112" width="16" height="14" fill="#FFF3C4"/><path d="M176 70 v-14 h10 v22" fill="#5A3A2E"/>' : "";
+      svg += '<rect width="300" height="170" fill="' + c[2] + '"/><circle cx="248" cy="38" r="18" fill="#F2B85C"/>' +
+        '<path d="M0 140 L70 62 L118 112 L170 44 L236 120 L300 76 V170 H0Z" fill="' + c[0] + '"/>' +
+        '<path d="M170 44 L186 62 L176 60 L168 70 L160 58Z" fill="#fff" opacity=".7"/>' + agua +
+        '<path d="M20 170 C80 146 120 156 170 140 S250 128 300 132" stroke="#E39A2D" stroke-width="5" fill="none" stroke-linecap="round"/>';
+    }
+    var d = document.createElement("div"); d.className = "ilustracion"; d.innerHTML = svg + "</svg>"; // SVG fijo: no incluye datos externos
     return d;
   }
   // Fotos reales: solo Wikimedia Commons con licencia libre, autor y enlace (las sirve la propia app: datos/fotos/).
@@ -451,7 +517,7 @@
     var enPesca = capa && capa.clave === "pesca";
     var rEnt = radioEntorno(capa ? capa.clave : "");
     if (!img && rEnt) { cerca = destinoConFoto(p, rEnt, enPesca); if (cerca) img = foto({ nombre: cerca.q.nombre, fotos: fotosDe(cerca.q).slice(0, 2) }, cerca.q.nombre + " (" + CR.util.fmtKm(cerca.d) + ")"); }
-    var nodos = [img || ilustracion({ tipo: capa ? capa.clave : p.tipo }), el("h2", { id: "hoja-titulo", texto: p.nombre || "Sin nombre" }), el("p", { clase: "tipo", texto: d.sub })];
+    var nodos = [img || ilustracion({ tipo: capa ? capa.clave : p.tipo, nombre: p.nombre, detalle: p.detalle }), el("h2", { id: "hoja-titulo", texto: p.nombre || "Sin nombre" }), el("p", { clase: "tipo", texto: d.sub })];
     var deWikidata = /^https:\/\/www\.wikidata\.org\//.test(p.fuente || "");
     nodos.push(el("p", {}, [el("span", { clase: "etiqueta rev", texto: deWikidata ? "Lago o río: confirma acceso y temporada" : d.completo ? "Datos de OpenStreetMap: confírmalos antes de ir" : "Ficha incompleta: consulta antes de ir" })]));
 

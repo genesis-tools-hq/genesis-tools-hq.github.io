@@ -257,7 +257,7 @@
       var img = el("img", { src: f.url, alt: "", loading: "lazy", decoding: "async" });
       img.onerror = function () { img.remove(); b.className += " sin-foto t-" + k; };
       b.insertBefore(img, b.firstChild);
-    } else if (CR.fichas && CR.fichas.ilustracion) b.appendChild(CR.fichas.ilustracion({ tipo: capa.clave === "destinos" || capa.clave === "pesca" ? p.tipo : capa.clave }));
+    } else if (CR.fichas && CR.fichas.ilustracion) b.appendChild(CR.fichas.ilustracion({ tipo: capa.clave === "destinos" || capa.clave === "pesca" ? p.tipo : capa.clave, nombre: p.nombre, detalle: p.detalle }));
     else b.appendChild(el("span", { clase: "emoji", "aria-hidden": "true" }, [CR.iconoNodo ? CR.iconoNodo(capa.clave, 40) : capa.icono]));
     b.appendChild(el("span", { clase: "pie" }, [
       el("span", { clase: "nombre", texto: p.nombre || "Lugar" }),
