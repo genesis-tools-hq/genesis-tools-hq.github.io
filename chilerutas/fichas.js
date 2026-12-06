@@ -288,6 +288,12 @@
   // Respaldo de foto: el atractivo, lago o río con foto más cercano (rotulado «foto del entorno»).
   // En pesca solo vale una foto de agua: lagos, ríos y lagunas con foto, o atractivos de agua (playa, cascada).
   var AGUA = /lago|laguna|r[ií]o|embalse|aguas|playa|cascad|salto|estero|slipway|fishing/;
+  // Foto del entorno: solo donde el paisaje es parte de la visita y a poca distancia. Restoranes, bencineras y
+  // servicios urbanos NO llevan foto de paisaje (una montaña a 8 km confunde más de lo que ayuda): van con ilustración.
+  function radioEntorno(clave) {
+    if (/^(comida|bencineras|servicios)$/.test(clave || "")) return 0;
+    return clave === "destinos" ? 8 : 10;
+  }
   function destinoConFoto(p, max, soloAgua) {
     var m = null;
     Object.keys(CR.datos).forEach(function (s) {
@@ -443,7 +449,8 @@
     var el = CR.util.el, d = datosPunto(p, capa), det = d.det;
     var img = foto(p), cerca = null;
     var enPesca = capa && capa.clave === "pesca";
-    if (!img) { cerca = destinoConFoto(p, enPesca ? 40 : 25, enPesca); if (cerca) img = foto({ nombre: cerca.q.nombre, fotos: fotosDe(cerca.q).slice(0, 2) }, cerca.q.nombre + " (" + CR.util.fmtKm(cerca.d) + ")"); }
+    var rEnt = radioEntorno(capa ? capa.clave : "");
+    if (!img && rEnt) { cerca = destinoConFoto(p, rEnt, enPesca); if (cerca) img = foto({ nombre: cerca.q.nombre, fotos: fotosDe(cerca.q).slice(0, 2) }, cerca.q.nombre + " (" + CR.util.fmtKm(cerca.d) + ")"); }
     var nodos = [img || ilustracion({ tipo: capa ? capa.clave : p.tipo }), el("h2", { id: "hoja-titulo", texto: p.nombre || "Sin nombre" }), el("p", { clase: "tipo", texto: d.sub })];
     var deWikidata = /^https:\/\/www\.wikidata\.org\//.test(p.fuente || "");
     nodos.push(el("p", {}, [el("span", { clase: "etiqueta rev", texto: deWikidata ? "Lago o río: confirma acceso y temporada" : d.completo ? "Datos de OpenStreetMap: confírmalos antes de ir" : "Ficha incompleta: consulta antes de ir" })]));
@@ -519,7 +526,7 @@
   fichaCompleta = function (p, capa) { return capa && capa.clave !== "destinos" ? fichaPunto(p, capa) : fichaDestino(p, capa); };
   CR.fichaCompleta = fichaCompleta;
   CR.fichas = { datosFicha: datosFicha, datosPunto: datosPunto, claveTipo: claveTipo, horarioES: horarioES, enlaceWhatsApp: enlaceWhatsApp,
-    ilustracion: ilustracion, fotosDe: fotosDe, destinoConFoto: destinoConFoto };
+    ilustracion: ilustracion, fotosDe: fotosDe, destinoConFoto: destinoConFoto, radioEntorno: radioEntorno };
 
   CR.modulos.push({
     nombre: "fichas",

@@ -13,12 +13,14 @@
   function fotoDe(p) { return (p.fotos || []).filter(function (f) { return f && FOTO_OK.test(f.url) && f.autor && f.licencia; })[0]; }
 
   // ---------- foto del entorno ----------
-  // Lugar sin foto propia (cabaña, camping, restorán, mirador sin foto): foto del atractivo más cercano, SIEMPRE
+  // Lugar sin foto propia (cabaña, camping, pesca, mirador sin foto; NO restoranes, bencineras ni servicios): foto del atractivo más cercano, SIEMPRE
   // rotulada «Entorno · <lugar>». Nunca se presenta como foto del propio lugar.
   CR.fotoEntorno = function (p, capa) {
     if (!p || typeof p.lat !== "number" || !CR.fichas || !CR.fichas.destinoConFoto) return null;
     if (p._entorno !== undefined) return p._entorno;
-    var m = CR.fichas.destinoConFoto(p, capa === "destinos" ? 8 : 15, capa === "pesca"), r = null;
+    var radio = CR.fichas.radioEntorno ? CR.fichas.radioEntorno(capa) : (capa === "destinos" ? 8 : 10);
+    if (!radio) { p._entorno = null; return null; }
+    var m = CR.fichas.destinoConFoto(p, radio, capa === "pesca"), r = null;
     if (m) { var f = fotoDe(m.q); if (f) r = { f: f, nombre: m.q.nombre, d: m.d }; }
     p._entorno = r;
     return r;

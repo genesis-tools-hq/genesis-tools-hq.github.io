@@ -105,6 +105,13 @@
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Chile Rutas · Mapa"
+    },
+    {
+      "src": "capturas/escritorio_inicio.jpg",
+      "sizes": "1280x860",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Chile Rutas · Inicio en computador"
     }
   ]
 }
