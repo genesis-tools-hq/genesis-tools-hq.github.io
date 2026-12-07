@@ -444,3 +444,170 @@ body.en-app .barra { box-shadow: 0 1px 0 rgba(201, 164, 92, .38); }
   white-space: normal; display: inline-block; max-width: 100%; line-height: 1.35; border-radius: 12px; padding: 5px 10px;
 }
 .hoja .acciones > *, .hoja .tm-acciones > * { min-width: 0; }
+
+/* ===== Mapa 2.0 (06-12): referencia Google Maps / Airbnb con la identidad de Chile Rutas ===== */
+#mapa { background: #F3F0E8; }
+#mapa.base-lista { background: #F3F0E8; }
+.leaflet-gl-layer { pointer-events: none; }
+.leaflet-container { font-family: var(--sans); }
+/* Fila de categorías */
+.vista-mapa .capas {
+  position: absolute; z-index: 650; top: 10px; left: 0; right: 0; display: flex; gap: 8px; padding: 0 12px 6px;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.vista-mapa .capas::-webkit-scrollbar { display: none; }
+.chip-mapa {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 999px;
+  background: var(--superficie); color: var(--tinta); border: 1px solid var(--borde); box-shadow: 0 1px 5px rgba(0, 0, 0, .14);
+  font: 600 .86rem/1 var(--sans); white-space: nowrap; cursor: pointer; transition: background .15s, color .15s;
+}
+.chip-mapa svg { color: var(--c, var(--verde)); flex: none; }
+.chip-mapa[aria-pressed="true"] { background: var(--verde); color: #fff; border-color: var(--verde); }
+.chip-mapa[aria-pressed="true"] svg { color: #fff; }
+.chip-mapa.oro { border-color: rgba(201, 164, 92, .7); }
+.chip-mapa.oro svg { color: #B8860B; }
+.chip-mapa.oro[aria-pressed="true"] { background: linear-gradient(135deg, #F3D27A, #D9A93A); color: #1F2D27; border-color: #D9A93A; }
+.chip-mapa.oro[aria-pressed="true"] svg { color: #1F2D27; }
+.chip-filtros { width: 42px; padding: 0; justify-content: center; position: relative; }
+.chip-filtros .ico-sl { display: grid; place-items: center; }
+.chip-filtros.activo { border-color: var(--verde); color: var(--verde); }
+.insignia { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--verde); color: #fff; font: 700 .7rem/18px var(--sans); text-align: center; }
+/* Marcadores: puntos pequeños de lejos, ícono de cerca, grande y con anillo al elegirlo */
+.leaflet-marker-icon.mk { background: none; border: 0; }
+.mk-p {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; box-sizing: border-box;
+  width: 26px; height: 26px; border-radius: 50%; background: var(--c); color: #fff; border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .35); transition: width .15s ease, height .15s ease;
+}
+.mk-p svg { display: block; }
+.z-lejos .mk-p { width: 15px; height: 15px; }
+.z-lejos .mk-p svg { display: none; }
+.leaflet-marker-icon.mk.sel { z-index: 950 !important; }
+.mk.sel .mk-p { width: 40px; height: 40px; border-width: 3px; box-shadow: 0 0 0 5px rgba(30, 91, 67, .22), 0 5px 14px rgba(0, 0, 0, .35); }
+.mk.sel .mk-p svg { display: block; width: 19px; height: 19px; }
+.mk-tag {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px;
+  height: 28px; padding: 0 10px 0 8px; border-radius: 999px; white-space: nowrap; font: 800 .8rem/1 var(--sans); font-style: normal;
+  background: linear-gradient(135deg, #F7DA80, #E0B23C); color: #1F2D27; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+}
+.mk.sel .mk-tag { transform: translate(-50%, -50%) scale(1.15); box-shadow: 0 0 0 4px rgba(224, 178, 60, .35), 0 4px 12px rgba(0, 0, 0, .35); }
+.gr {
+  box-sizing: border-box; width: var(--t); height: var(--t); border-radius: 50%; display: grid; place-items: center;
+  background: #fff; color: #16222A; border: 3px solid var(--c); box-shadow: 0 2px 7px rgba(0, 0, 0, .25);
+}
+.gr b { font: 800 .82rem/1 var(--sans); letter-spacing: -.01em; }
+.radio-busqueda { stroke: #1E5B43; stroke-dasharray: 6 7; fill: #1E5B43; fill-opacity: .05; }
+/* Controles a la derecha, sobre las tarjetas */
+.vista-mapa .leaflet-bottom { bottom: 112px; transition: bottom .2s; }
+.vista-mapa.con-lista .leaflet-control-container, .vista-mapa.con-lista .aviso-region { display: none; }
+.leaflet-container .boton-yo { margin: 0 12px 10px 0; }
+.leaflet-container a.boton-redondo {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; margin: 0 14px 10px 0;
+  background: var(--superficie); color: var(--tinta2); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); text-decoration: none;
+}
+.vista-mapa .leaflet-control-attribution { font-size: .62rem; background: rgba(255, 255, 255, .78); border-radius: 8px 0 0 8px; margin: 0; color: #4C5A63; }
+.vista-mapa .leaflet-control-attribution a { color: #4C5A63; }
+.aviso-region { top: 58px; }
+/* Tarjetas inferiores deslizables */
+.carrusel-mapa {
+  position: absolute; z-index: 640; left: 0; right: 0; bottom: 10px; display: flex; gap: 10px; padding: 2px 12px 4px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+}
+.carrusel-mapa::-webkit-scrollbar { display: none; }
+.lugar-card {
+  flex: none; width: min(300px, 80vw); scroll-snap-align: center; display: flex; gap: 11px; align-items: center; padding: 8px;
+  border-radius: 18px; border: 0; background: var(--superficie); color: var(--tinta); box-shadow: 0 4px 18px rgba(0, 0, 0, .18);
+  text-align: left; font: inherit; cursor: pointer; min-width: 0;
+}
+.lc-foto, .lc-ico { flex: none; width: 76px; height: 76px; border-radius: 13px; object-fit: cover; background: var(--superficie2); }
+.lc-ico { display: grid; place-items: center; background: var(--c); color: #fff; }
+.lc-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.lc-nombre { font-family: var(--serif); font-weight: 600; font-size: 1rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lc-tipo { font-size: .8rem; color: var(--tinta2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-dist { font-size: .8rem; color: #1A73E8; font-weight: 650; }
+.lc-conv { align-self: flex-start; font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: linear-gradient(135deg, #F7DA80, #E0B23C); color: #1F2D27; }
+.lugar-card.con-conv { box-shadow: 0 0 0 2px #E0B23C, 0 4px 18px rgba(0, 0, 0, .18); }
+.lugar-card.vacia { width: calc(100vw - 24px); max-width: 440px; cursor: default; flex-direction: column; align-items: flex-start; padding: 14px 16px; margin: 0 auto; }
+.lugar-card.vacia .boton { padding: 8px 14px; }
+.boton-lista {
+  position: absolute; z-index: 660; left: 50%; transform: translateX(-50%); bottom: 112px; display: inline-flex; align-items: center; gap: 7px;
+  height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: #16222A; margin-bottom: 20px; color: #fff; font: 700 .88rem/1 var(--sans);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .3); cursor: pointer; white-space: nowrap;
+}
+.vista-mapa.con-lista .boton-lista { bottom: 16px; }
+.vista-mapa.con-tarjeta .carrusel-mapa, .vista-mapa.con-tarjeta .boton-lista, .vista-mapa.con-lista .carrusel-mapa { display: none; }
+.vista-mapa.con-tarjeta .leaflet-bottom { bottom: 0; }
+/* Listado */
+.panel-lista {
+  position: absolute; z-index: 645; top: 56px; left: 0; right: 0; bottom: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--fondo); padding: 6px 16px 80px; overscroll-behavior: contain;
+}
+.panel-lista[hidden] { display: none; }
+.pl-cab h2 { margin: 6px 0 2px; font-size: 1.45rem; }
+.pl-sub { margin: 0 0 10px; color: var(--tinta2); font-size: .82rem; }
+.pl-ubicar { margin: 0 0 10px; padding: 8px 14px; }
+.pl-seccion { margin: 16px 0 2px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta2); }
+.pl-seccion.oro { color: #A97B12; }
+.pl-vacio { padding: 12px 0; }
+.pl-mas { width: 100%; margin-top: 12px; }
+.lugar-card.en-lista { width: 100%; box-shadow: none; border-radius: 0; background: transparent; padding: 11px 0; border-bottom: 1px solid var(--borde); }
+.lugar-card.en-lista.con-conv { box-shadow: none; background: rgba(224, 178, 60, .1); border-radius: 14px; padding: 10px; margin: 4px 0; border-bottom: 0; }
+.lugar-card.en-lista .lc-foto, .lugar-card.en-lista .lc-ico { width: 68px; height: 68px; }
+.radios-filtro { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 6px; }
+.panel-lista .radios-filtro { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.chip-radio {
+  flex: none; height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--borde); background: var(--superficie);
+  color: var(--tinta); font: 600 .82rem/1 var(--sans); cursor: pointer; white-space: nowrap;
+}
+.chip-radio[aria-pressed="true"] { background: var(--verde); border-color: var(--verde); color: #fff; }
+/* Hoja de filtros */
+.sub-filtro { margin: 18px 0 8px; font-size: .95rem; font-family: var(--sans); font-weight: 700; }
+.fila-switch {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border: 0;
+  border-bottom: 1px solid var(--borde); background: none; color: var(--tinta); font: inherit; text-align: left; cursor: pointer;
+}
+.fila-switch span { display: flex; flex-direction: column; gap: 2px; }
+.fila-switch small { color: var(--tinta2); font-size: .8rem; }
+.switch { flex: none; position: relative; width: 48px; height: 28px; border-radius: 999px; background: var(--superficie2); transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: left .15s; }
+.fila-switch[aria-checked="true"] .switch { background: var(--verde); }
+.fila-switch[aria-checked="true"] .switch::after { left: 23px; }
+.acciones-filtro { display: flex; gap: 10px; margin-top: 20px; }
+.acciones-filtro .boton.secundario { flex: none; }
+.acciones-filtro .boton.primario { flex: 1; justify-content: center; }
+/* Tarjeta del lugar, con foto arriba y distancias */
+.tarjeta-mapa { max-height: calc(100% - 70px); overflow-y: auto; overscroll-behavior: contain; padding-top: 14px; }
+.tm-portada { position: relative; margin: -14px -14px 12px; height: 150px; border-radius: 22px 22px 0 0; overflow: hidden; background: var(--superficie2); }
+.tm-portada img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tm-credito { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 12px 6px; font-size: .64rem; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, .55)); }
+.tarjeta-mapa .tm-cerrar { position: absolute; top: 10px; right: 10px; z-index: 2; background: var(--superficie); box-shadow: 0 1px 6px rgba(0, 0, 0, .25); }
+.tarjeta-mapa .tm-txt { padding-right: 40px; }
+.tarjeta-mapa .tm-portada ~ .tm-cab .tm-txt { padding-right: 0; }
+.tm-ico { width: 56px; height: 56px; }
+.tm-conv { margin: 10px 0 0; padding: 9px 12px; border-radius: 14px; background: linear-gradient(135deg, #FBE7A6, #F0CC6A); color: #1F2D27; display: flex; flex-direction: column; gap: 2px; font-size: .86rem; }
+.tm-distancias { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; }
+.tm-distancias .tm-dist { margin: 0; color: #1A73E8; font-size: .9rem; font-weight: 500; }
+.tm-distancias .tm-dist b { font-weight: 750; }
+.tm-carretera, .tm-ubicar {
+  display: inline-flex; align-items: center; padding: 6px 11px; border-radius: 999px; border: 0; background: rgba(30, 91, 67, .09);
+  color: var(--verde); font: 650 .82rem/1.2 var(--sans); text-decoration: none; cursor: pointer;
+}
+@media (prefers-color-scheme: dark) {
+  .tm-carretera, .tm-ubicar { background: rgba(93, 184, 146, .14); color: var(--verde2); }
+  .boton-lista { background: #EDF1F2; color: #16222A; }
+}
+@media (min-width: 760px) {
+  .lugar-card { width: 320px; }
+  .panel-lista { left: auto; width: 420px; box-shadow: -8px 0 30px rgba(0, 0, 0, .15); }
+}
+.vista-mapa.con-lista .capas { top: 0; padding-top: 10px; background: var(--fondo); box-shadow: 0 1px 0 var(--borde); }
+.vista-mapa.con-lista .panel-lista { top: 58px; }
+/* Cabecera: el nombre largo de la región se recorta con «…» en vez de partir «Chile Rutas» en dos líneas */
+.marca { flex: none; }
+.marca-texto { white-space: nowrap; }
+.chip-region { min-width: 0; max-width: 46vw; overflow: hidden; display: inline-flex; align-items: center; gap: 4px; }
+#region-actual { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Tarjeta más compacta: deja ver el mapa (foto más baja y acciones en una fila) */
+.tm-portada { height: 124px; }
+.tarjeta-mapa .tm-acciones .boton { flex: 1 1 auto; padding: 11px 10px; }
+.tarjeta-mapa .tm-acciones .boton.primario { flex: 2 1 auto; }

@@ -210,61 +210,146 @@
   };
 
   // ---------- mapa ----------
-  var mapa = null, capasVisibles = {};
-  // Mapa limpio al abrir: atractivos, camping y bencineras. El resto se enciende con su botón.
-  var VISIBLES = { destinos: 1, camping: 1, bencineras: 1 };
-  CAPAS.forEach(function (c) { capasVisibles[c.clave] = !!VISIBLES[c.clave]; });
+  // Rediseño 06-12 (referencia: Google Maps y Airbnb, con la identidad de Chile Rutas):
+  // - Cartografía limpia: estilo propio sobre OpenFreeMap (vector, uso comercial permitido, sin cuenta ni clave).
+  //   Si el teléfono no tiene WebGL o el estilo no carga, se usa OpenStreetMap estándar.
+  // - Un solo grupo de marcadores pequeños que se agrupan según el zoom; de cerca muestran su ícono.
+  // - Categorías de una sola elección en una fila; filtros (radio, foto, WhatsApp, descuento) en una hoja.
+  // - Tarjetas inferiores deslizables con foto, nombre, categoría y distancia; botón Lista ⇄ Mapa.
+  // - Comercios asociados con descuento: marcador dorado propio, siempre visible y primero en tarjetas y lista.
+  var mapa = null, grupo = null, grupoConv = null, base = null;
+  var OFM_ATRIB = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  var OSM_ATRIB = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>';
+  var CORTO = { destinos: "Atractivos", camping: "Camping", pesca: "Pesca", trekking: "Trekking", alojamiento: "Alojamiento", comida: "Comida", bencineras: "Bencina", servicios: "Tiendas" };
+  var RADIOS = [0, 1, 5, 10, 25, 50];
+  var filtro = CR.filtroMapa = { cat: "destinos", foto: false, wa: false, desc: false, radio: 0 };
 
-  // Marcadores simples: atractivos = círculo con ícono; servicios = punto de color (menos ruido visual).
-  function iconoPunto(capa) {
-    var t = capa.clave === "destinos" ? 32 : 26, ico = CR.iconoHTML ? CR.iconoHTML(capa.clave, capa.clave === "destinos" ? 16 : 13) : capa.icono;
-    return L.divIcon({ className: "", iconSize: [t, t], iconAnchor: [t * 0.5, t * 0.5],
-      html: '<div class="pin3' + (capa.clave === "destinos" ? " destino" : "") + '" style="--color:' + color(capa) + ";--t:" + t + 'px">' + ico + "</div>" });
+  function tieneFoto(p) { return Array.isArray(p.fotos) && p.fotos.some(function (f) { return f && f.url && f.autor && f.licencia; }); }
+  function tieneWA(p) { return !!(CR.fichas && CR.fichas.enlaceWhatsApp && CR.fichas.enlaceWhatsApp(p, p.detalle || {})); }
+  function convenioDe(p) { return CR.convenio ? CR.convenio(p) : null; }
+  function hayConvenios() { return !!(CR.convenios && CR.convenios.length); }
+  function fotoDe(p) {
+    var f0 = Array.isArray(p.fotos) ? p.fotos[0] : null;
+    return f0 && /^datos\/fotos\/[a-z0-9-]+\.jpg$/.test(f0.url) && f0.autor && f0.licencia ? f0 : null;
   }
+  function lugarDe(p) {
+    var lg = p.lugar || {};
+    return !sinDato(p.comuna) && p.comuna ? p.comuna : (lg.localidad || (lg.cerca_de ? "cerca de " + lg.cerca_de : ""));
+  }
+  function filtrosActivos() { return (filtro.foto ? 1 : 0) + (filtro.wa ? 1 : 0) + (filtro.desc ? 1 : 0) + (filtro.radio ? 1 : 0); }
+
+  // Ícono según el tipo de atractivo (cascada, termas, volcán…), como en Google Maps.
+  function icoTipo(clave, tipo) {
+    if (clave !== "destinos") return clave;
+    var t = String(tipo || "");
+    if (/cascada|salto/.test(t)) return "cascada";
+    if (/termas|geiser/.test(t)) return "termas";
+    if (/volcan/.test(t)) return "volcan";
+    if (/mirador/.test(t)) return "mirador";
+    if (/playa|dunas/.test(t)) return "playa";
+    if (/lago|laguna|embalse|humedal|rio/.test(t)) return "lago";
+    if (/esqui/.test(t)) return "esqui";
+    if (/zoologico|acuario/.test(t)) return "zoo";
+    if (/parque|reserva|area_protegida|santuario|monumento_natural|jardin/.test(t)) return "parque";
+    if (/museo|iglesia|fuerte|ruinas|castillo|arqueolog|mina|faro|plaza|naufragio/.test(t)) return "patrimonio";
+    if (/cerro|glaciar|formacion|cueva|isla|salar|valle/.test(t)) return "naturaleza";
+    return "destinos";
+  }
+  var cacheIconos = {};
+  function iconoPunto(capa, tipo) {
+    var ico = icoTipo(capa.clave, tipo), k = capa.clave + ":" + ico;
+    if (!cacheIconos[k]) cacheIconos[k] = L.divIcon({ className: "mk", iconSize: [30, 30], iconAnchor: [15, 15],
+      html: '<i class="mk-p" style="--c:' + color(capa) + '">' + (CR.iconoHTML ? CR.iconoHTML(ico, 13) : capa.icono) + "</i>" });
+    return cacheIconos[k];
+  }
+  function iconoConvenio(capa, conv) {
+    return L.divIcon({ className: "mk mk-conv", iconSize: [70, 30], iconAnchor: [35, 15],
+      html: '<i class="mk-tag">' + (CR.iconoHTML ? CR.iconoHTML(capa.clave, 12) : "") + "<b>−" + Number(conv.descuento) + "%</b></i>" });
+  }
+
+  function cargarScript(src) {
+    return new Promise(function (ok, mal) {
+      var s = document.createElement("script"); s.src = src; s.async = true;
+      s.onload = ok; s.onerror = mal; document.head.appendChild(s);
+    });
+  }
+  function webgl() {
+    try { var c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; }
+  }
+  function ponerBase() {
+    var listo = false;
+    function osm() {
+      if (base && CR.mapaBase === "osm") return;
+      if (base) mapa.removeLayer(base);
+      base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, crossOrigin: "anonymous", attribution: OSM_ATRIB }).addTo(mapa);
+      CR.mapaBase = "osm";
+      $("mapa").classList.add("base-lista");
+    }
+    if (!webgl()) { osm(); return; }
+    cargarScript("vendor/maplibre-gl.js").then(function () { return cargarScript("vendor/leaflet-maplibre-gl.js"); }).then(function () {
+      if (!L.maplibreGL || !window.maplibregl) throw new Error("sin MapLibre");
+      var gl = L.maplibreGL({ style: new URL("vendor/estilo-mapa.json", location.href).href, attributionControl: { customAttribution: OFM_ATRIB }, interactive: false });
+      gl.addTo(mapa); base = gl; CR.mapaBase = "vector";
+      var gm = gl.getMaplibreMap();
+      var t = setTimeout(function () { if (!listo) osm(); }, 15000);
+      var hecho = function () { if (listo) return; listo = true; clearTimeout(t); $("mapa").classList.add("base-lista"); repintarBase(); };
+      if (gm.loaded()) hecho(); else { gm.once("load", hecho); gm.once("idle", hecho); }
+    }).catch(osm);
+  }
+
+  // El mapa vectorial puede nacer con su contenedor oculto (otra vista a la vista): al mostrarse hay que
+  // ajustar su tamaño y volver a dibujarlo, o queda en blanco hasta el primer movimiento.
+  function repintarBase() {
+    var gm = base && base.getMaplibreMap ? base.getMaplibreMap() : null;
+    if (!gm) return;
+    [0, 120, 500].forEach(function (ms) { setTimeout(function () { try { gm.resize(); gm.triggerRepaint(); } catch (e) {} }, ms); });
+  }
+  CR.repintarBase = repintarBase;
 
   function crearMapa() {
     if (mapa) return mapa;
     var tactil = window.matchMedia && matchMedia("(pointer: coarse)").matches;
-    mapa = CR.mapa = L.map("mapa", { zoomControl: false, attributionControl: true, zoomSnap: 0.5, tap: false }).setView([-39.8, -72.6], 8);
-    if (!tactil) L.control.zoom({ position: "bottomright" }).addTo(mapa);
+    mapa = CR.mapa = L.map("mapa", { zoomControl: false, attributionControl: true, zoomSnap: 0.5, tap: false, minZoom: 4, maxZoom: 19 }).setView([-39.8, -72.6], 8);
+    mapa.attributionControl.setPrefix(false);
+    ponerBase();
+    // Leaflet apila hacia arriba: el último agregado queda más alto. Abajo (al alcance del pulgar) queda «Mi ubicación».
     crearControlUbicacion(mapa);
+    if (!tactil) L.control.zoom({ position: "bottomright" }).addTo(mapa);
+    crearControlSatelite(mapa);
     mapa.on("click", cerrarTarjeta);
-    var base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, crossOrigin: "anonymous",
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>'
+    mapa.on("zoomend", zoomClase);
+    mapa.on("moveend", function () { clearTimeout(crearMapa._t); crearMapa._t = setTimeout(refrescarCarrusel, 180); });
+    zoomClase();
+    grupo = L.markerClusterGroup({
+      showCoverageOnHover: false, chunkedLoading: true, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 16, spiderfyDistanceMultiplier: 1.4,
+      maxClusterRadius: function (z) { return z <= 7 ? 64 : z <= 10 ? 52 : z <= 12 ? 40 : z <= 13 ? 30 : 20; },
+      iconCreateFunction: function (cl) {
+        var n = cl.getChildCount(), t = n < 10 ? 32 : n < 100 ? 38 : n < 1000 ? 44 : 48, cap = capaDe(filtro.cat);
+        var txt = n > 999 ? (n * 0.001).toFixed(1).replace(".", ",") + "k" : String(n);
+        return L.divIcon({ className: "", iconSize: [t, t], html: '<div class="gr" style="--t:' + t + "px;--c:" + (cap ? color(cap) : "#1E5B43") + '"><b>' + txt + "</b></div>" });
+      }
     }).addTo(mapa);
-    mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-    // Satélite DENTRO del mapa: se activa solo con un proveedor cuya licencia permita uso comercial (requiere cuenta
-    // del propietario). Mientras SATELITE.url esté vacío, el botón abre la vista satélite en Google Maps.
-    if (SATELITE.url) {
-      var sat = L.tileLayer(SATELITE.url, { maxZoom: SATELITE.maxZoom || 18, attribution: SATELITE.atribucion });
-      var Interruptor = L.Control.extend({
-        options: { position: "bottomleft" },
-        onAdd: function (m) {
-          var caja = L.DomUtil.create("div", "interruptor-mapa");
-          caja.setAttribute("role", "group"); caja.setAttribute("aria-label", "Tipo de mapa");
-          [["mapa", "Mapa"], ["sat", "Satélite"]].forEach(function (o) {
-            var b = L.DomUtil.create("button", "", caja);
-            b.type = "button"; b.textContent = o[1]; b.setAttribute("aria-pressed", String(o[0] === "mapa"));
-            L.DomEvent.on(b, "click", function () {
-              var enSat = o[0] === "sat";
-              if (enSat) { m.removeLayer(base); sat.addTo(m); } else { m.removeLayer(sat); base.addTo(m); }
-              Array.prototype.forEach.call(caja.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-              document.getElementById("mapa").classList.toggle("en-satelite", enSat);
-            });
-          });
-          L.DomEvent.disableClickPropagation(caja);
-          return caja;
-        }
-      });
-      new Interruptor().addTo(mapa);
-    } else {
-    var Sat = L.Control.extend({
-      options: { position: "bottomleft" },
-      onAdd: function (m) {
-        var a = L.DomUtil.create("a", "boton-satelite");
-        a.textContent = "Satélite"; a.target = "_blank"; a.rel = "noopener"; a.href = "#";
-        a.title = "Ver esta zona en vista satélite (Google Maps)";
+    grupoConv = L.layerGroup().addTo(mapa);
+    CR.grupoMapa = grupo;
+    CAPAS.forEach(function (c) { CR.capas[c.clave] = grupo; });  // compatibilidad con módulos que usan CR.capas[clave]
+    crearInterfaz();
+    pintarChips();
+    return mapa;
+  }
+  function zoomClase() {
+    if (!mapa) return;
+    var z = mapa.getZoom(), c = $("mapa");
+    c.classList.toggle("z-cerca", z >= 12);
+    c.classList.toggle("z-lejos", z < 12);
+  }
+  // Satélite: dentro del mapa solo con un proveedor de licencia comercial (SATELITE.url); si no, abre Google Maps.
+  function crearControlSatelite(m) {
+    var Ctl = L.Control.extend({
+      options: { position: "bottomright" },
+      onAdd: function () {
+        var a = L.DomUtil.create("a", "boton-redondo boton-capas");
+        a.href = "#"; a.target = "_blank"; a.rel = "noopener"; a.title = "Ver esta zona en satélite (Google Maps)"; a.setAttribute("aria-label", "Vista satélite");
+        a.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="M2.5 12.5 12 17.5l9.5-5M2.5 16.5 12 21.5l9.5-5"/></svg>';
         L.DomEvent.disableClickPropagation(a);
         L.DomEvent.on(a, "click", function () {
           var c = m.getCenter(), z = Math.max(5, Math.min(20, Math.round(m.getZoom())));
@@ -273,57 +358,277 @@
         return a;
       }
     });
-    new Sat().addTo(mapa);
-    }
-    CAPAS.forEach(function (capa) {
-      var col = color(capa);
-      var g = L.markerClusterGroup({
-        showCoverageOnHover: false, chunkedLoading: true, maxClusterRadius: capa.clave === "destinos" ? 55 : 80, spiderfyOnMaxZoom: true,
-        disableClusteringAtZoom: 16,
-        iconCreateFunction: function (cl) {
-          var n = cl.getChildCount(), t = n < 10 ? 34 : n < 100 ? 40 : 46;
-          var ico = CR.iconoHTML ? CR.iconoHTML(capa.clave, 12) : "";
-          return L.divIcon({ className: "", iconSize: [t, t], html: '<div class="grupo3" style="--color:' + col + ";--t:" + t + 'px"><span class="g-ico">' + ico + "</span><b>" + (n > 999 ? (n * 0.001).toFixed(1).replace(".", ",") + "k" : n) + "</b></div>" });
-        }
-      });
-      CR.capas[capa.clave] = g;
-      if (capasVisibles[capa.clave]) g.addTo(mapa);
-    });
-    pintarBotonesCapas();
-    return mapa;
+    new Ctl().addTo(m);
   }
 
-  function pintarBotonesCapas() {
+  // ---------- categorías y filtros ----------
+  function hayDatos(clave) { return Object.keys(CR.datos).some(function (s) { return Array.isArray(CR.datos[s][clave]) && CR.datos[s][clave].length; }); }
+  function pintarChips() {
     var cont = $("capas");
+    if (!cont) return;
     cont.textContent = "";
-    CAPAS.forEach(function (capa) {
-      // Una capa sin datos en ninguna región cargada no muestra botón (p. ej. mientras se completa una descarga).
-      var hay = Object.keys(CR.datos).some(function (s) { return Array.isArray(CR.datos[s][capa.clave]) && CR.datos[s][capa.clave].length; });
-      if (!hay && capa.clave !== "destinos") return;
-      var b = el("button", { clase: "capa", type: "button", "aria-pressed": String(!!capasVisibles[capa.clave]), style: "--color:" + color(capa) }, [
-        el("span", { clase: "punto" }), capa.nombre
+    var n = filtrosActivos();
+    var bf = el("button", { clase: "chip-mapa chip-filtros" + (n ? " activo" : ""), type: "button", "aria-label": "Filtros" + (n ? " (" + n + " activos)" : ""), onclick: hojaFiltros }, [
+      el("span", { clase: "ico-sl", "aria-hidden": "true" }), n ? el("b", { clase: "insignia", texto: String(n) }) : null
+    ]);
+    bf.querySelector(".ico-sl").innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
+    cont.appendChild(bf);
+    var cats = CAPAS.filter(function (c) { return c.clave === "destinos" || hayDatos(c.clave); }).map(function (c) { return { k: c.clave, nombre: CORTO[c.clave] || c.nombre, ico: c.clave, col: color(c) }; });
+    cats.splice(1, 0, { k: "descuentos", nombre: "Descuentos", ico: "descuentos", col: "#B8860B", oro: true });
+    cats.push({ k: "todo", nombre: "Todo", ico: "lista", col: "#1E5B43" });
+    cats.forEach(function (c) {
+      var on = filtro.cat === c.k;
+      var b = el("button", { clase: "chip-mapa" + (c.oro ? " oro" : ""), type: "button", "aria-pressed": String(on), "data-cat": c.k, style: "--c:" + c.col }, [
+        CR.iconoNodo ? CR.iconoNodo(c.ico, 15) : null, el("span", { texto: c.nombre })
       ]);
-      b.addEventListener("click", function () {
-        capasVisibles[capa.clave] = !capasVisibles[capa.clave];
-        b.setAttribute("aria-pressed", String(capasVisibles[capa.clave]));
-        if (capasVisibles[capa.clave]) CR.capas[capa.clave].addTo(mapa); else mapa.removeLayer(CR.capas[capa.clave]);
-      });
+      b.addEventListener("click", function () { elegirCategoria(filtro.cat === c.k && c.k !== "destinos" ? "destinos" : c.k); });
       cont.appendChild(b);
     });
   }
+  function elegirCategoria(k) {
+    filtro.cat = k;
+    if (k === "descuentos" && !hayConvenios() && (CR.toast || aviso))
+      (CR.toast || aviso)("Aún no hay comercios asociados en el mapa: estamos sumando los primeros. Revisa la pestaña Descuentos.");
+    aplicarFiltros();
+    var b = document.querySelector('#capas [data-cat="' + k + '"]');
+    if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }
+  CR.elegirCategoriaMapa = elegirCategoria;
+
+  function pasa(p) {
+    var conv = convenioDe(p);
+    if (filtro.cat === "descuentos") { if (!conv) return false; }
+    else if (filtro.cat !== "todo" && p._capa !== filtro.cat) return false;
+    if (filtro.desc && !conv) return false;
+    if (filtro.wa && !tieneWA(p)) return false;
+    if (filtro.foto && !tieneFoto(p)) return false;
+    if (filtro.radio && yo.pos && distanciaKm(yo.pos.lat, yo.pos.lon, p.lat, p.lon) > filtro.radio) return false;
+    return true;
+  }
+  CR.pasaFiltroMapa = pasa;
+  function todosLosPuntos() {
+    var out = [];
+    Object.keys(CR.datos).forEach(function (s) {
+      CAPAS.forEach(function (c) { (CR.datos[s][c.clave] || []).forEach(function (p) { if (p._id && CR.marcadores[p._id]) out.push(p); }); });
+    });
+    return out;
+  }
+  function aplicarFiltros() {
+    if (!grupo) return;
+    var normales = [], conv = [];
+    todosLosPuntos().forEach(function (p) {
+      if (!pasa(p)) return;
+      var m = CR.marcadores[p._id], c = convenioDe(p);
+      if (c) { if (!m._conv) { m.setIcon(iconoConvenio(capaDe(p._capa), c)); m.setZIndexOffset(800); m._conv = true; } conv.push(m); }
+      else { if (m._conv) { m.setIcon(iconoPunto(capaDe(p._capa), p.tipo)); m.setZIndexOffset(0); m._conv = false; } normales.push(m); }
+    });
+    grupo.clearLayers(); grupoConv.clearLayers();
+    grupo.addLayers(normales);
+    conv.forEach(function (m) { grupoConv.addLayer(m); });
+    CR.enMapa = normales.length + conv.length;
+    pintarChips(); pintarRadio(); refrescarCarrusel();
+    if (lista.abierta) pintarLista();
+  }
+  CR.aplicarFiltrosMapa = aplicarFiltros;
+
+  function hojaFiltros() {
+    var borrador = { foto: filtro.foto, wa: filtro.wa, desc: filtro.desc, radio: filtro.radio };
+    var cuenta = el("span", {}), btnVer = el("button", { clase: "boton primario", type: "button" }, [cuenta]);
+    function contar() {
+      var guardado = { foto: filtro.foto, wa: filtro.wa, desc: filtro.desc, radio: filtro.radio };
+      Object.keys(borrador).forEach(function (k) { filtro[k] = borrador[k]; });
+      var n = yo.pos || !borrador.radio ? todosLosPuntos().filter(pasa).length : null;
+      Object.keys(guardado).forEach(function (k) { filtro[k] = guardado[k]; });
+      cuenta.textContent = n == null ? "Aplicar" : n ? "Mostrar " + num(n) + (n === 1 ? " lugar" : " lugares") : "Sin lugares con estos filtros";
+    }
+    var radios = el("div", { clase: "radios-filtro", role: "group", "aria-label": "Distancia desde tu ubicación" });
+    function pintarRadios() {
+      radios.textContent = "";
+      RADIOS.forEach(function (r) {
+        radios.appendChild(el("button", { clase: "chip-radio", type: "button", "aria-pressed": String(borrador.radio === r), texto: r ? "Hasta " + r + " km" : "Toda la zona",
+          onclick: function () { borrador.radio = r; pintarRadios(); contar(); } }));
+      });
+    }
+    pintarRadios();
+    function interruptor(k, titulo, sub) {
+      var b = el("button", { clase: "fila-switch", type: "button", role: "switch", "aria-checked": String(borrador[k]) }, [
+        el("span", {}, [el("b", { texto: titulo }), sub ? el("small", { texto: sub }) : null]), el("i", { clase: "switch", "aria-hidden": "true" })
+      ]);
+      b.addEventListener("click", function () { borrador[k] = !borrador[k]; b.setAttribute("aria-checked", String(borrador[k])); contar(); });
+      return b;
+    }
+    btnVer.addEventListener("click", function () {
+      var pedirUbicacion = borrador.radio && !yo.pos;
+      Object.keys(borrador).forEach(function (k) { filtro[k] = borrador[k]; });
+      lista.ajustarRadio = !!filtro.radio;
+      CR.cerrarHoja();
+      if (pedirUbicacion) centrarEnMi(true);
+      aplicarFiltros();
+    });
+    var limpiar = el("button", { clase: "boton secundario", type: "button", texto: "Limpiar", onclick: function () {
+      borrador = { foto: false, wa: false, desc: false, radio: 0 }; pintarRadios(); contar();
+      Array.prototype.forEach.call(document.querySelectorAll("#hoja-contenido .fila-switch"), function (x) { x.setAttribute("aria-checked", "false"); });
+    } });
+    contar();
+    CR.abrirHoja([
+      el("h2", { id: "hoja-titulo", texto: "Filtros" }),
+      el("h3", { clase: "sub-filtro", texto: "Distancia desde tu ubicación" }),
+      radios,
+      el("p", { clase: "nota", texto: yo.pos ? "Distancias en línea recta desde donde estás." : "Para filtrar por distancia usamos tu ubicación (solo en tu teléfono; no se guarda ni se envía)." }),
+      el("h3", { clase: "sub-filtro", texto: "Mostrar solo" }),
+      interruptor("desc", "Con descuento", "Comercios asociados a Chile Rutas"),
+      interruptor("foto", "Con foto", null),
+      interruptor("wa", "Con WhatsApp", "Para escribir directo y reservar"),
+      el("div", { clase: "acciones-filtro" }, [limpiar, btnVer])
+    ]);
+  }
+
+  // Círculo del radio elegido, centrado en tu ubicación.
+  var circuloRadio = null;
+  function pintarRadio() {
+    if (!mapa) return;
+    if (!filtro.radio || !yo.pos) { if (circuloRadio) { mapa.removeLayer(circuloRadio); circuloRadio = null; } return; }
+    var ll = [yo.pos.lat, yo.pos.lon];
+    if (!circuloRadio) circuloRadio = L.circle(ll, { radius: filtro.radio * 1000, className: "radio-busqueda", interactive: false, weight: 2 }).addTo(mapa);
+    else { circuloRadio.setLatLng(ll); circuloRadio.setRadius(filtro.radio * 1000); }
+    if (lista.ajustarRadio) { lista.ajustarRadio = false; mapa.fitBounds(circuloRadio.getBounds(), { padding: [30, 30] }); }
+  }
+
+  // ---------- tarjetas inferiores y listado (Lista ⇄ Mapa) ----------
+  var carrusel = null, botonLista = null, panelLista = null, lista = { abierta: false, max: 50, ajustarRadio: false };
+  function crearInterfaz() {
+    var v = $("vista-mapa");
+    carrusel = el("div", { clase: "carrusel-mapa", id: "carrusel-mapa", role: "list", "aria-label": "Lugares en esta zona" });
+    botonLista = el("button", { clase: "boton-lista", id: "boton-lista", type: "button", onclick: function () { if (lista.abierta) cerrarLista(); else abrirLista(); } });
+    panelLista = el("div", { clase: "panel-lista", id: "panel-lista", hidden: true, role: "region", "aria-label": "Listado de lugares" });
+    v.appendChild(panelLista); v.appendChild(carrusel); v.appendChild(botonLista);
+    [carrusel, botonLista, panelLista].forEach(function (x) { L.DomEvent.disableClickPropagation(x); L.DomEvent.disableScrollPropagation(x); });
+    pintarBotonLista(0);
+  }
+  function pintarBotonLista(n) {
+    if (!botonLista) return;
+    botonLista.textContent = "";
+    botonLista.appendChild(CR.iconoNodo ? CR.iconoNodo(lista.abierta ? "mapa" : "lista", 17) : document.createTextNode(""));
+    botonLista.appendChild(el("span", { texto: lista.abierta ? "Mapa" : "Lista" + (n ? " · " + num(n) : "") }));
+    botonLista.setAttribute("aria-label", lista.abierta ? "Volver al mapa" : "Ver los lugares en una lista ordenada por cercanía");
+  }
+  // Se ordena desde tu ubicación si estás en la zona que miras (o si elegiste un radio); si miras otra zona
+  // (p. ej. planificas un viaje desde lejos), desde el centro del mapa.
+  function yoEnZona() { return !!(yo.pos && mapa && mapa.getBounds().pad(0.5).contains([yo.pos.lat, yo.pos.lon])); }
+  function origen() {
+    if (yo.pos && (filtro.radio || yoEnZona())) return { lat: yo.pos.lat, lon: yo.pos.lon, yo: true };
+    var c = mapa.getCenter(); return { lat: c.lat, lon: c.lng, yo: false };
+  }
+  function ordenar(arr, o) {
+    arr.forEach(function (p) { p._d = distanciaKm(o.lat, o.lon, p.lat, p.lon); p._c = convenioDe(p) ? 1 : 0; });
+    return arr.sort(function (a, b) { return (b._c - a._c) || (a._d - b._d); });
+  }
+  function puntosEnVista() {
+    var b = mapa.getBounds();
+    return todosLosPuntos().filter(function (p) { return pasa(p) && b.contains([p.lat, p.lon]); });
+  }
+  function textoDist(p) {
+    if (!yo.pos) return null;
+    return fmtKm(distanciaKm(yo.pos.lat, yo.pos.lon, p.lat, p.lon)) + " en línea recta";
+  }
+  function media(p, capa) {
+    var f = fotoDe(p);
+    var tile = function () { return el("span", { clase: "lc-ico", style: "--c:" + color(capa) }, [CR.iconoNodo ? CR.iconoNodo(icoTipo(capa.clave, p.tipo), 24) : capa.icono]); };
+    if (!f) return tile();
+    var img = el("img", { clase: "lc-foto", src: f.url, alt: "", loading: "lazy", decoding: "async" });
+    img.onerror = function () { img.replaceWith(tile()); };
+    return img;
+  }
+  function tarjetaLugar(p, enLista) {
+    var capa = capaDe(p._capa), conv = convenioDe(p), d = textoDist(p);
+    var b = el("button", { clase: "lugar-card" + (enLista ? " en-lista" : "") + (conv ? " con-conv" : ""), type: "button", role: enLista ? null : "listitem", "data-id": p._id }, [
+      media(p, capa),
+      el("span", { clase: "lc-txt" }, [
+        el("b", { clase: "lc-nombre", texto: p.nombre || capa.nombre }),
+        el("span", { clase: "lc-tipo", texto: [etiquetaTipo(p.tipo) || capa.nombre, lugarDe(p)].filter(Boolean).join(" · ") }),
+        d ? el("span", { clase: "lc-dist", texto: d }) : null,
+        conv ? el("span", { clase: "lc-conv", texto: "Socio Chile Rutas · " + conv.descuento + "% dcto." }) : null
+      ])
+    ]);
+    b.addEventListener("click", function () { if (lista.abierta) cerrarLista(); seleccionar(p); });
+    return b;
+  }
+  function refrescarCarrusel() {
+    if (!carrusel || !mapa || !estaVisible("mapa")) return;
+    var vis = ordenar(puntosEnVista(), origen());
+    pintarBotonLista(vis.length);
+    carrusel.textContent = "";
+    if (!vis.length) {
+      var hay = todosLosPuntos().some(pasa);
+      carrusel.appendChild(el("div", { clase: "lugar-card vacia" }, [
+        el("span", { clase: "lc-txt" }, [
+          el("b", { texto: hay ? "No hay lugares en esta parte del mapa" : (filtro.cat === "descuentos" ? "Aún no hay comercios asociados aquí" : "Ningún lugar con estos filtros") }),
+          el("span", { clase: "lc-tipo", texto: hay ? "Aleja el mapa o muévete para ver más." : "Prueba otra categoría o limpia los filtros." })
+        ]),
+        hay ? null : el("button", { clase: "boton secundario", type: "button", texto: "Ver atractivos", onclick: function () { filtro.foto = filtro.wa = filtro.desc = false; filtro.radio = 0; elegirCategoria("destinos"); } })
+      ]));
+      return;
+    }
+    vis.slice(0, 20).forEach(function (p) { carrusel.appendChild(tarjetaLugar(p, false)); });
+    carrusel.scrollLeft = 0;
+  }
+  function seleccionar(p) {
+    var m = CR.marcadores[p._id], capa = capaDe(p._capa);
+    if (!m) return;
+    if (m._conv || !grupo.hasLayer(m)) { mapa.setView([p.lat, p.lon], Math.max(mapa.getZoom(), 14)); abrirTarjeta(p, capa, m); return; }
+    grupo.zoomToShowLayer(m, function () { abrirTarjeta(p, capa, m); });
+  }
+  CR.seleccionarEnMapa = seleccionar;
+
+  function abrirLista() { lista.abierta = true; lista.max = 50; panelLista.hidden = false; $("vista-mapa").classList.add("con-lista"); cerrarTarjeta(); pintarLista(); pintarBotonLista(0); }
+  function cerrarLista() { lista.abierta = false; panelLista.hidden = true; $("vista-mapa").classList.remove("con-lista"); refrescarCarrusel(); }
+  CR.listaMapa = { abrir: abrirLista, cerrar: cerrarLista };
+  function pintarLista() {
+    if (!panelLista) return;
+    var o = origen();
+    // Con ubicación: todo lo cargado, ordenado desde donde estás (y dentro del radio, si elegiste uno).
+    // Sin ubicación: lo que se ve en el mapa, ordenado desde el centro.
+    var items = ordenar(o.yo ? todosLosPuntos().filter(pasa) : puntosEnVista(), o);
+    panelLista.textContent = "";
+    var cab = el("div", { clase: "pl-cab" }, [
+      el("h2", { texto: o.yo ? "Cerca de ti" : "En esta zona del mapa" }),
+      el("p", { clase: "pl-sub", texto: num(items.length) + (items.length === 1 ? " lugar" : " lugares") + (o.yo ? " · ordenados desde tu ubicación" : " · ordenados desde el centro del mapa") + " · distancias en línea recta" })
+    ]);
+    panelLista.appendChild(cab);
+    if (!o.yo) cab.appendChild(el("button", { clase: "boton secundario pl-ubicar", type: "button", texto: "Usar mi ubicación", onclick: function () { centrarEnMi(true); } }));
+    var radios = el("div", { clase: "radios-filtro", role: "group", "aria-label": "Radio de búsqueda" });
+    RADIOS.forEach(function (r) {
+      radios.appendChild(el("button", { clase: "chip-radio", type: "button", "aria-pressed": String(filtro.radio === r), texto: r ? r + " km" : "Todo",
+        onclick: function () { filtro.radio = r; lista.ajustarRadio = !!r; if (r && !yo.pos) centrarEnMi(true); aplicarFiltros(); } }));
+    });
+    panelLista.appendChild(radios);
+    var conv = items.filter(function (p) { return p._c; });
+    if (conv.length) {
+      panelLista.appendChild(el("h3", { clase: "pl-seccion oro", texto: "Beneficios cerca" }));
+      conv.slice(0, 10).forEach(function (p) { panelLista.appendChild(tarjetaLugar(p, true)); });
+      panelLista.appendChild(el("h3", { clase: "pl-seccion", texto: "Todos los lugares" }));
+    } else if (filtro.cat === "descuentos" || filtro.desc) {
+      panelLista.appendChild(el("p", { clase: "nota pl-vacio", texto: "Aún no hay comercios asociados con descuento en esta zona. Estamos sumando los primeros: los verás aquí, destacados en dorado." }));
+    }
+    var resto = items.filter(function (p) { return !p._c; });
+    if (!items.length && !(filtro.cat === "descuentos" || filtro.desc))
+      panelLista.appendChild(el("p", { clase: "nota pl-vacio", texto: filtro.radio ? "No hay lugares a menos de " + filtro.radio + " km con estos filtros. Prueba un radio mayor." : "No hay lugares con estos filtros en esta zona." }));
+    resto.slice(0, lista.max).forEach(function (p) { panelLista.appendChild(tarjetaLugar(p, true)); });
+    if (resto.length > lista.max) panelLista.appendChild(el("button", { clase: "boton secundario pl-mas", type: "button", texto: "Ver más (" + num(resto.length - lista.max) + ")",
+      onclick: function () { var y = panelLista.scrollTop; lista.max += 50; pintarLista(); panelLista.scrollTop = y; } }));
+  }
 
   CR.mostrarCapa = function (clave) {
-    if (!mapa || capasVisibles[clave]) return;
-    capasVisibles[clave] = true;
-    CR.capas[clave].addTo(mapa);
-    pintarBotonesCapas();
+    if (!mapa || filtro.cat === clave || filtro.cat === "todo") return;
+    filtro.cat = clave;
+    aplicarFiltros();
   };
 
   // Ficha simple (la ficha completa con audio es la parte 4: CR.fichaCompleta(punto, capa) si existe).
   CR.fichaSimple = function (p, capa) {
     var d = el("div", { clase: "ficha" });
-    var f0 = Array.isArray(p.fotos) ? p.fotos[0] : null;
-    if (f0 && /^datos\/fotos\/[a-z0-9-]+\.jpg$/.test(f0.url) && f0.autor && f0.licencia) {
+    var f0 = fotoDe(p);
+    if (f0) {
       var mini = el("img", { clase: "foto-popup", src: f0.url, alt: p.nombre || "Foto", loading: "lazy" });
       mini.onerror = function () { mini.remove(); credito.remove(); };
       var credito = el("p", { clase: "credito-foto", texto: (f0.cerca_m >= 150 ? "Foto del sector (a " + fmtKm(f0.cerca_m / 1000) + ") · " : "") + "Foto: " + f0.autor + " · " + f0.licencia + " · Wikimedia Commons" });
@@ -355,10 +660,7 @@
     acciones.appendChild(el("a", { clase: "boton secundario", href: CR.util.enlaceSatelite(p), target: "_blank", rel: "noopener", texto: "Satélite" }));
     if (fuente) acciones.appendChild(el("a", { clase: "boton secundario", href: fuente, target: "_blank", rel: "noopener", texto: "Fuente" }));
     if (https(p.sitio_web) && https(p.sitio_web) !== fuente) acciones.appendChild(el("a", { clase: "boton secundario", href: https(p.sitio_web), target: "_blank", rel: "noopener", texto: "Sitio web" }));
-    acciones.appendChild(el("a", {
-      clase: "boton primario", target: "_blank", rel: "noopener", texto: "Cómo llegar",
-      href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon
-    }));
+    acciones.appendChild(el("a", { clase: "boton primario", target: "_blank", rel: "noopener", texto: "Cómo llegar", href: enlaceLlegar(p) }));
     if (typeof CR.fichaCompleta === "function") {
       acciones.appendChild(el("button", { clase: "boton secundario", type: "button", texto: "Ficha completa", onclick: function () { CR.fichaCompleta(p, capa); } }));
     }
@@ -376,6 +678,12 @@
     d.appendChild(acciones);
     return d;
   };
+  // Google Maps calcula la ruta y la distancia real por carretera (desde tu ubicación si la diste).
+  function enlaceLlegar(p) {
+    return "https://www.google.com/maps/dir/?api=1" + (yo.pos ? "&origin=" + yo.pos.lat.toFixed(5) + "," + yo.pos.lon.toFixed(5) : "") +
+      "&destination=" + p.lat + "," + p.lon + "&travelmode=driving";
+  }
+  CR.enlaceLlegar = enlaceLlegar;
 
   function idPunto(slug, clave, p, i) { return p.id || (slug + ":" + clave + ":" + i); }
 
@@ -383,22 +691,19 @@
     var d = CR.datos[slug];
     if (!d || d._enMapa) return;
     CAPAS.forEach(function (capa) {
-      var lista = d[capa.clave] || [], icono = iconoPunto(capa), marcas = [];
-      lista.forEach(function (p, i) {
+      (d[capa.clave] || []).forEach(function (p, i) {
         if (typeof p.lat !== "number" || typeof p.lon !== "number") return;
         if (sinDato(p.nombre) || /^\s*sin dato/i.test(String(p.nombre))) p.nombre = etiquetaTipo(p.tipo) || capa.nombre; // OSM sin nombre
         p._id = idPunto(slug, capa.clave, p, i);
         p._capa = capa.clave;
         p._region = slug;
-        var m = L.marker([p.lat, p.lon], { icon: icono, title: p.nombre || capa.nombre, alt: p.nombre || capa.nombre });
-        m.on("click", function () { abrirTarjeta(p, capa, m); });
+        var m = L.marker([p.lat, p.lon], { icon: iconoPunto(capa, p.tipo), title: p.nombre || capa.nombre, alt: p.nombre || capa.nombre, riseOnHover: true });
+        m.on("click", function () { abrirTarjeta(p, capaDe(p._capa), m); });
         CR.marcadores[p._id] = m;
-        marcas.push(m);
       });
-      CR.capas[capa.clave].addLayers(marcas);
     });
     d._enMapa = true;
-    pintarBotonesCapas();  // el mapa pudo crearse antes de que llegaran los datos: rehacer los botones de capas
+    aplicarFiltros();  // el mapa pudo crearse antes de que llegaran los datos
   }
 
   var cargando = {};
@@ -436,11 +741,9 @@
   CR.verEnMapa = function (p) {
     location.hash = "#mapa";
     setTimeout(function () {
-      CR.mostrarCapa(p._capa);
-      var m = CR.marcadores[p._id];
-      if (!m) return;
-      var g = CR.capas[p._capa];
-      g.zoomToShowLayer(m, function () { abrirTarjeta(p, capaDe(p._capa), m); });
+      if (!pasa(p)) { filtro.foto = filtro.wa = filtro.desc = false; filtro.radio = 0; filtro.cat = p._capa; aplicarFiltros(); }
+      if (lista.abierta) cerrarLista();
+      seleccionar(p);
     }, 120);
   };
 
@@ -458,46 +761,52 @@
       tarjeta = el("div", { clase: "tarjeta-mapa", id: "tarjeta-mapa", role: "dialog", "aria-label": "Lugar seleccionado" });
       $("vista-mapa").appendChild(tarjeta);
       L.DomEvent.disableClickPropagation(tarjeta);
+      L.DomEvent.disableScrollPropagation(tarjeta);
     }
     if (marcaSel && marcaSel._icon) marcaSel._icon.classList.remove("sel");
     marcaSel = m || null;
     if (m && m._icon) m._icon.classList.add("sel");
     tarjeta.textContent = "";
-    var f0 = Array.isArray(p.fotos) ? p.fotos[0] : null, foto = null;
-    if (f0 && /^datos\/fotos\/[a-z0-9-]+\.jpg$/.test(f0.url) && f0.autor && f0.licencia) {
-      foto = el("img", { clase: "tm-foto", src: f0.url, alt: "", loading: "lazy", title: "Foto: " + f0.autor + " · " + f0.licencia + " · Wikimedia Commons" });
-      foto.onerror = function () { foto.replaceWith(icoTile()); };
-    }
-    function icoTile() { return el("div", { clase: "tm-ico", style: "--color:" + color(capa) }, [CR.iconoNodo ? CR.iconoNodo(capa.clave, 26) : capa.icono]); }
-    var tipo = etiquetaTipo(p.tipo) || capa.nombre;
-    var lg = p.lugar || {};
-    var donde = !sinDato(p.comuna) && p.comuna ? p.comuna : (lg.cerca_de ? "cerca de " + lg.cerca_de : lg.localidad || "");
+    var f0 = fotoDe(p), conv = convenioDe(p);
+    var tipo = etiquetaTipo(p.tipo) || capa.nombre, donde = lugarDe(p);
     var dist = yo.pos ? distanciaKm(yo.pos.lat, yo.pos.lon, p.lat, p.lon) : null;
+    if (f0) {
+      var foto = el("div", { clase: "tm-portada" }, [el("img", { src: f0.url, alt: "", loading: "lazy", decoding: "async" }),
+        el("span", { clase: "tm-credito", texto: "Foto: " + f0.autor + " · " + f0.licencia })]);
+      foto.querySelector("img").onerror = function () { foto.remove(); };
+      tarjeta.appendChild(foto);
+    }
+    tarjeta.appendChild(el("button", { clase: "tm-cerrar", type: "button", "aria-label": "Cerrar", texto: "×", onclick: cerrarTarjeta }));
     var cab = el("div", { clase: "tm-cab" }, [
-      foto || icoTile(),
+      f0 ? null : el("div", { clase: "tm-ico", style: "--color:" + color(capa) }, [CR.iconoNodo ? CR.iconoNodo(icoTipo(capa.clave, p.tipo), 26) : capa.icono]),
       el("div", { clase: "tm-txt" }, [
         el("h3", { texto: p.nombre || capa.nombre }),
-        el("p", { clase: "tm-tipo", texto: [tipo, donde].filter(Boolean).join(" · ") }),
-        dist != null ? el("p", { clase: "tm-dist", texto: "A " + fmtKm(dist) + " de ti (en línea recta)" }) : null
-      ]),
-      el("button", { clase: "tm-cerrar", type: "button", "aria-label": "Cerrar", texto: "×", onclick: cerrarTarjeta })
+        el("p", { clase: "tm-tipo", texto: [tipo, donde].filter(Boolean).join(" · ") })
+      ])
     ]);
     tarjeta.appendChild(cab);
+    if (conv) tarjeta.appendChild(el("div", { clase: "tm-conv" }, [el("b", { texto: "Socio Chile Rutas · " + conv.descuento + "% de descuento" }), conv.detalle ? el("span", { texto: conv.detalle }) : null]));
+    // Distancias: en línea recta (calculada en el teléfono) y por carretera (la calcula Google Maps).
+    var dd = el("div", { clase: "tm-distancias" });
+    if (dist != null) dd.appendChild(el("span", { clase: "tm-dist" }, [el("b", { texto: fmtKm(dist) }), " de ti en línea recta"]));
+    else dd.appendChild(el("button", { clase: "tm-ubicar", type: "button", texto: "Ver a qué distancia estás", onclick: function () { centrarEnMi(true); } }));
+    dd.appendChild(el("a", { clase: "tm-carretera", href: enlaceLlegar(p), target: "_blank", rel: "noopener", texto: "Distancia por carretera ↗" }));
+    tarjeta.appendChild(dd);
     if (capa.clave === "destinos" && !sinDato(p.resumen)) tarjeta.appendChild(el("p", { clase: "tm-resumen", texto: p.resumen }));
     var acc = el("div", { clase: "tm-acciones" });
-    acc.appendChild(el("a", { clase: "boton primario", target: "_blank", rel: "noopener", texto: "Cómo llegar",
-      href: "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon }));
+    acc.appendChild(el("a", { clase: "boton primario", target: "_blank", rel: "noopener", texto: "Cómo llegar", href: enlaceLlegar(p) }));
     if (typeof CR.fichaCompleta === "function") acc.appendChild(el("button", { clase: "boton secundario", type: "button", texto: "Ver ficha", onclick: function () { CR.fichaCompleta(p, capa); } }));
     var wa = capa.clave !== "destinos" && CR.fichas && CR.fichas.enlaceWhatsApp ? CR.fichas.enlaceWhatsApp(p, p.detalle || {}) : null;
     if (wa) acc.appendChild(el("a", { clase: "boton whatsapp", href: wa, target: "_blank", rel: "noopener", texto: "WhatsApp" }));
     if (CR.ruta && typeof CR.ruta.agregar === "function") acc.appendChild(el("button", { clase: "boton secundario", type: "button", texto: "+ Mi ruta", onclick: function () { CR.ruta.agregar(p, capa); } }));
     tarjeta.appendChild(acc);
     tarjeta.hidden = false;
+    tarjeta.scrollTop = 0;
     $("vista-mapa").classList.add("con-tarjeta");
     // Que el punto no quede tapado por la tarjeta
     if (mapa) {
-      var pt = mapa.latLngToContainerPoint([p.lat, p.lon]), alto = mapa.getSize().y, limite = alto - tarjeta.offsetHeight - 40;
-      if (pt.y > limite || pt.y < 90) mapa.panBy([0, pt.y - Math.max(110, limite * 0.55)], { animate: true });
+      var pt = mapa.latLngToContainerPoint([p.lat, p.lon]), alto = mapa.getSize().y, limite = alto - tarjeta.offsetHeight - 30;
+      if (pt.y > limite || pt.y < 110) mapa.panBy([0, pt.y - Math.max(120, limite * 0.55)], { animate: true });
     }
   }
   CR.abrirTarjetaMapa = abrirTarjeta;
@@ -561,6 +870,12 @@
     if (yo.siguiendo && yo.pedido) mapa.setView(ll, primera ? Math.max(mapa.getZoom(), 14) : mapa.getZoom(), { animate: !primera });
     if (primera) avisarRegion();
     pintarBotonYo();
+    // Al moverte (con la app abierta) se actualizan distancias, orden y radio; como mucho cada 8 s o 150 m.
+    var ahora = Date.now(), u = yo.ultimo;
+    if (primera || !u || ahora - u.t > 8000 || distanciaKm(u.lat, u.lon, yo.pos.lat, yo.pos.lon) > 0.15) {
+      yo.ultimo = { t: ahora, lat: yo.pos.lat, lon: yo.pos.lon };
+      if (filtro.radio) aplicarFiltros(); else { refrescarCarrusel(); if (lista.abierta) pintarLista(); }
+    }
   }
   function errorPosicion(err) {
     pararSeguir();
@@ -593,7 +908,7 @@
     }
   }
   document.addEventListener("cr:vista", function (e) {
-    if (e.detail.vista === "mapa") ubicacionAlAbrirMapa(); else { pararSeguir(); cerrarTarjeta(); }
+    if (e.detail.vista === "mapa") { ubicacionAlAbrirMapa(); setTimeout(refrescarCarrusel, 80); repintarBase(); } else { pararSeguir(); cerrarTarjeta(); }
   });
   document.addEventListener("cr:region", function () { cerrarTarjeta(); yo.siguiendo = false; pintarBotonYo(); if (yo.avisoRegion) { yo.avisoRegion.remove(); yo.avisoRegion = null; } });
 

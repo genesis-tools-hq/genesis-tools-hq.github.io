@@ -316,7 +316,10 @@
     nombre: "explorar",
     iniciar: function () {
       fetch("datos/cr_convenios.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : { convenios: [] }; })
-        .then(function (d) { CR.convenios = (d.convenios || []).filter(function (c) { return c && c.nombre && c.descuento > 0; }); })
+        .then(function (d) {
+          CR.convenios = (d.convenios || []).filter(function (c) { return c && c.nombre && c.descuento > 0; });
+          if (CR.convenios.length && CR.aplicarFiltrosMapa) CR.aplicarFiltrosMapa();  // marcadores dorados en el mapa
+        })
         .catch(function () {});
       if (CR.registrarVista) {
         CR.registrarVista("explorar", pintarExplorar);

@@ -1,13 +1,13 @@
 /* Chile Rutas — parte 5/5: service worker.
-   - App, Leaflet, índice y región gratis: se guardan al instalar (versión 61011350c0).
+   - App, Leaflet, índice y región gratis: se guardan al instalar (versión 8508662a71).
    - Datos de regiones: se guardan cuando el usuario las abre (las pagadas, cifradas tal como vienen).
-   - Teselas de OpenStreetMap: solo las que el usuario YA vio, con tope; nunca se descargan por adelantado
-     (política de uso de tile.openstreetmap.org). Sin conexión, las teselas no vistas quedan en gris. */
+   - Teselas del mapa (OpenFreeMap y, de respaldo, OpenStreetMap): solo las que el usuario YA vio, con tope; nunca se
+     descargan por adelantado (condiciones de ambos servicios). Sin conexión, las teselas no vistas quedan vacías. */
 "use strict";
-var VERSION = "61011350c2";
+var VERSION = "8508662a71";
 var NUCLEO = "cr-nucleo-" + VERSION, DATOS = "cr-datos", TESELAS = "cr-teselas";
-var ARCHIVOS = ["./", "index.html", "estilos.css", "app.js", "acceso.js", "ruta.js", "fichas.js", "portada.js", "explorar.js", "explorar.css", "iconos.js", "premium.css", "instalar.js", "panoramas.js", "planificador.js", "icono-180.png", "fuentes/inter.woff2", "fuentes/fraunces.woff2", "manifest.webmanifest", "icono-192.png", "icono-512.png", "icono-maskable-512.png", "logo-chilerutas.png", "vendor/leaflet.js", "vendor/leaflet.css", "vendor/leaflet.markercluster.js", "vendor/MarkerCluster.css", "vendor/MarkerCluster.Default.css", "vendor/images/layers.png", "vendor/images/layers-2x.png", "vendor/images/marker-icon.png", "vendor/images/marker-icon-2x.png", "vendor/images/marker-shadow.png", "datos/cr_regiones.json", "datos/cr_llaves.json", "datos/cr_los-rios.json"];
-var MAX_TESELAS = 1500;
+var ARCHIVOS = ["./", "index.html", "estilos.css", "app.js", "acceso.js", "ruta.js", "fichas.js", "portada.js", "explorar.js", "explorar.css", "iconos.js", "premium.css", "instalar.js", "panoramas.js", "planificador.js", "icono-180.png", "fuentes/inter.woff2", "fuentes/fraunces.woff2", "manifest.webmanifest", "icono-192.png", "icono-512.png", "icono-maskable-512.png", "logo-chilerutas.png", "vendor/leaflet.js", "vendor/leaflet.css", "vendor/leaflet.markercluster.js", "vendor/MarkerCluster.css", "vendor/MarkerCluster.Default.css", "vendor/maplibre-gl.js", "vendor/leaflet-maplibre-gl.js", "vendor/images/layers.png", "vendor/images/layers-2x.png", "vendor/images/marker-icon.png", "vendor/images/marker-icon-2x.png", "vendor/images/marker-shadow.png", "vendor/estilo-mapa.json", "datos/cr_regiones.json", "datos/cr_llaves.json", "datos/cr_los-rios.json"];
+var MAX_TESELAS = 2500;
 
 self.addEventListener("install", function (e) {
   // cache: "reload" evita guardar copias viejas del caché HTTP justo después de publicar una versión nueva.
@@ -36,7 +36,7 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return;
   var url = new URL(req.url);
 
-  if (url.hostname === "tile.openstreetmap.org") {
+  if (url.hostname === "tile.openstreetmap.org" || url.hostname === "tiles.openfreemap.org") {
     e.respondWith(caches.open(TESELAS).then(function (c) {
       return c.match(req).then(function (r) {
         if (r) return r;

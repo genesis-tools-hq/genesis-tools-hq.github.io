@@ -454,49 +454,7 @@
     if (!hay) cont.textContent = "";
   }
 
-  // ---------- filtros del mapa ----------
-  var filtros = { wa: false, foto: false, desc: false };
-  function pasa(p) {
-    if (filtros.desc && !(CR.convenio && CR.convenio(p))) return false;
-    if (filtros.wa && !tieneWA(p)) return false;
-    if (filtros.foto && !tieneFoto(p)) return false;
-    return true;
-  }
-  function aplicarFiltros() {
-    if (!CR.capas) return;
-    (CR.CAPAS || []).forEach(function (capa) {
-      var g = CR.capas[capa.clave];
-      if (!g) return;
-      var marcas = [];
-      Object.keys(CR.datos).forEach(function (s) {
-        (CR.datos[s][capa.clave] || []).forEach(function (p) {
-          var m = p._id && CR.marcadores[p._id];
-          if (m && pasa(p)) marcas.push(m);
-        });
-      });
-      g.clearLayers();
-      g.addLayers(marcas);
-    });
-  }
-  function pintarFiltros() {
-    var mapa = document.getElementById("vista-mapa");
-    if (!mapa || document.getElementById("filtros-mapa")) return;
-    var el = CR.util.el;
-    var caja = el("div", { clase: "filtros-mapa", id: "filtros-mapa", role: "group", "aria-label": "Filtros" });
-    [["desc", "Con descuento"], ["wa", "Con WhatsApp"], ["foto", "Con foto"]].forEach(function (f) {
-      var b = el("button", { clase: "filtro" + (f[0] === "desc" ? " descuento" : ""), type: "button", "aria-pressed": "false", texto: f[1] });
-      b.addEventListener("click", function () {
-        filtros[f[0]] = !filtros[f[0]];
-        b.setAttribute("aria-pressed", String(filtros[f[0]]));
-        // Solo convenios reales (datos/cr_convenios.json). Si aún no hay, se dice así: nunca se inventan comercios.
-        if (f[0] === "desc" && filtros.desc && !(CR.convenios || []).length && (CR.toast || CR.aviso))
-          (CR.toast || CR.aviso)("Aún no hay comercios con descuento en el mapa: estamos sumando los primeros. Revisa la pestaña Descuentos.");
-        aplicarFiltros();
-      });
-      caja.appendChild(b);
-    });
-    mapa.appendChild(caja);
-  }
+  // Filtros del mapa: desde el rediseño del 06-12 viven en app.js (hoja «Filtros» y categorías del mapa).
 
   CR.hoy = { bloque: bloqueHoy, dia: dia, iluminacion: iluminacion, nombreFase: nombreFase };
   CR.llegar = { bloque: bloqueLlegar, estimacion: estimacion };
@@ -510,8 +468,7 @@
         var div = document.createElement("div"); div.id = "portada"; div.className = "portada";
         hero.parentNode.insertBefore(div, hero.nextSibling);
       }
-      pintarFiltros();
-      document.addEventListener("cr:region", function () { pintarPortada(); if (filtros.wa || filtros.foto || filtros.desc) aplicarFiltros(); });
+      document.addEventListener("cr:region", function () { pintarPortada(); });
       var gratis = CR.indice && CR.indice.region_gratis;
       if (gratis && !CR.datos[gratis] && CR.cargarRegion) CR.cargarRegion(gratis).catch(function () {});
       else pintarPortada();
